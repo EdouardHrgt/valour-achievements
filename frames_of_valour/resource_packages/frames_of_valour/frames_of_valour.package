@@ -1,0 +1,15 @@
+mod = [
+	"frames_of_valour"
+]
+
+package = [
+	"resource_packages/frames_of_valour/frames_of_valour"
+]
+
+lua = [
+	"scripts/mods/frames_of_valour/*"
+]
+
+material = [
+	"materials/frames_of_valour/frames"
+]

@@ -1,0 +1,8 @@
+# Only the mod and this README are versioned.
+/*
+!/.gitignore
+!/README.md
+!/frames_of_valour/
+
+# VMB build output
+/frames_of_valour/bundleV2/
