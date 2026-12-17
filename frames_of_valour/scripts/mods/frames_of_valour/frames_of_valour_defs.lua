@@ -2,7 +2,7 @@
 	Lit la config et la prépare pour le reste du mod (ne pas modifier).
 
 	Pour chaque série :
-	  series.key      : clé de la statistique suivie ("playtime", "run_time", "heal_given", "welcome", "meta", "stat:headshots", "kills:elites")
+	  series.key      : clé de la statistique suivie ("playtime", "run_time", "potions", "welcome", "meta", "stat:headshots", "kills:elites")
 	  series.tier_ids : ids des paliers, dans l'ordre ("skulls_t01", "skulls_t02", ...)
 	Et une liste plate defs.tiers où chaque palier a :
 	  id, series (la série), index, target (seuil réel, en secondes pour le temps de jeu),
@@ -28,6 +28,20 @@ local function format_number(n, separator)
 end
 
 local scale = config.debug_target_scale or 1
+
+-- Séparateur des milliers selon la langue (12,345 / 12 345).
+local THOUSANDS = { en = ",", fr = " ", ru = " ", zh = "," }
+
+-- { en = "...", fr = "..." } avec un suffixe ajouté à chaque langue.
+local function per_language(texts, fn)
+	local out = {}
+
+	for lang, text in pairs(texts) do
+		out[lang] = fn(lang, text)
+	end
+
+	return out
+end
 local tiers = {}
 
 for _, series in ipairs(config.series) do
@@ -41,8 +55,8 @@ for _, series in ipairs(config.series) do
 		series.key = "kills:" .. source.kills
 	elseif source.run_time then
 		series.key = "run_time" -- durée de la mission en cours
-	elseif source.heal_given then
-		series.key = "heal_given" -- points de vie rendus aux alliés
+	elseif source.potions then
+		series.key = "potions" -- potions de vitesse, force et concentration bues
 	elseif source.welcome then
 		series.key = "welcome" -- offert dès l'installation
 	elseif source.meta then
@@ -89,14 +103,12 @@ for _, series in ipairs(config.series) do
 			index = index,
 			target = target,
 			display_target = display_target,
-			name = {
-				en = series.name.en .. suffix,
-				fr = series.name.fr .. suffix,
-			},
-			desc = {
-				en = string.format(series.desc.en, format_number(display_target, ",")),
-				fr = string.format(series.desc.fr, format_number(display_target, " ")),
-			},
+			name = per_language(series.name, function(_, text)
+				return text .. suffix
+			end),
+			desc = per_language(series.desc, function(lang, text)
+				return string.format(text, format_number(display_target, THOUSANDS[lang] or ","))
+			end),
 			frame = {
 				frame = tier_config.frame,
 				texture = config.use_custom_textures and tier_config.texture or nil,
@@ -130,10 +142,9 @@ do
 		if tier.series.source.meta then
 			tier.target = others
 			tier.display_target = others
-			tier.desc = {
-				en = string.format(tier.series.desc.en, others),
-				fr = string.format(tier.series.desc.fr, others),
-			}
+			tier.desc = per_language(tier.series.desc, function(_, text)
+				return string.format(text, others)
+			end)
 		end
 	end
 end

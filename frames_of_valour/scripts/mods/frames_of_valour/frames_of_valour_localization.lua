@@ -1,56 +1,103 @@
--- Textes du mod (anglais + français). VMF choisit la langue du jeu, et
--- retombe sur l'anglais si une traduction manque.
+-- Textes du mod (anglais, français, russe, chinois). VMF choisit la langue du
+-- jeu, et retombe sur l'anglais si une traduction manque (ex : textes de test).
 local mod = get_mod("frames_of_valour")
 local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_defs")
 
-local localization = {
+local all_texts = {
+	language = {
+		en = "Mod language",
+		fr = "Langue du mod",
+		ru = "Язык мода",
+		zh = "模组语言",
+	},
+	language_description = {
+		en = "Language of Valour Achievements texts (achievements, chat, book). English by default; \"Game language\" follows your game settings.",
+		fr = "Langue des textes de Valour Achievements (succès, chat, livre). Anglais par défaut ; « Langue du jeu » suit les réglages du jeu.",
+		ru = "Язык текстов Valour Achievements (достижения, чат, книга). По умолчанию английский; «Язык игры» следует настройкам игры.",
+		zh = "Valour Achievements 文本（成就、聊天、成就书）的语言。默认英语；“游戏语言”跟随游戏设置。",
+	},
+	-- Noms des langues : toujours écrits dans leur propre langue.
+	language_en = { en = "English" },
+	language_fr = { en = "Français" },
+	language_ru = { en = "Русский" },
+	language_zh = { en = "中文" },
+	language_auto = {
+		en = "Game language",
+		fr = "Langue du jeu",
+		ru = "Язык игры",
+		zh = "游戏语言",
+	},
 	mod_description = {
-		en = "12 new achievements (36 tiers), each tier unlocks an exclusive portrait frame. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
-		fr = "12 nouveaux succès (36 paliers), chaque palier débloque un cadre de portrait exclusif. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
+		en = "12 new campaign achievements (38 tiers), each tier unlocks an exclusive portrait frame. Versus, Chaos Wastes and Weaves are not covered. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
+		fr = "12 nouveaux succès de campagne (38 paliers), chaque palier débloque un cadre de portrait exclusif. Versus, Chaos Wastes et Weaves ne sont pas couverts. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
+		ru = "12 новых достижений для кампании (38 ступеней), каждая ступень открывает уникальную рамку портрета. Versus, Chaos Wastes и Weaves не учитываются. Смотрите вкладку Valour Achievements в книге достижений или введите /valour в чате.",
+		zh = "12 个新的战役成就（38 个等级），每个等级解锁一个专属头像框。不包括 Versus、Chaos Wastes 和 Weaves 模式。请查看成就书中的 Valour Achievements 标签页，或在聊天中输入 /valour。",
 	},
 	hide_level = {
 		en = "Hide player level on portraits (recommended)",
 		fr = "Masquer le niveau des joueurs sur les portraits (recommandé)",
+		ru = "Скрыть уровень игроков на портретах (рекомендуется)",
+		zh = "隐藏头像上的玩家等级（推荐）",
 	},
 	hide_level_description = {
 		en = "Removes the level number shown at the bottom of every portrait in the HUD and the Tab player list, so it does not cover the frames.",
 		fr = "Retire le chiffre de niveau affiché en bas des portraits du HUD et de la liste des joueurs (Tab), pour qu'il ne cache pas les cadres.",
+		ru = "Убирает номер уровня внизу каждого портрета в интерфейсе и в списке игроков (Tab), чтобы он не закрывал рамки.",
+		zh = "移除界面和玩家列表（Tab）中每个头像底部的等级数字，以免遮挡头像框。",
 	},
 	frame_none = {
 		en = "None (game frame)",
 		fr = "Aucun (cadre du jeu)",
+		ru = "Нет (рамка игры)",
+		zh = "无（游戏头像框）",
 	},
 	command_description = {
 		en = "Show Valour Achievements and your progress.",
 		fr = "Affiche les succès Valour et leur progression.",
+		ru = "Показать достижения Valour и ваш прогресс.",
+		zh = "显示 Valour 成就及你的进度。",
 	},
 	msg_unlocked = {
-		en = "Achievement unlocked: %s! Claim your new portrait frame in the Achievements book (Okri's Challenges > Valour Achievements).",
-		fr = "Succès débloqué : %s ! Réclamez votre nouveau cadre dans le livre des succès (Défis d'Okri > Valour Achievements).",
+		en = "Achievement unlocked: %s! Claim your new portrait frame in the Achievements book.",
+		fr = "Succès débloqué : %s ! Réclamez votre nouveau cadre dans le livre des succès.",
+		ru = "Достижение получено: %s! Заберите новую рамку портрета в книге достижений.",
+		zh = "成就解锁：%s！请在成就书中领取你的新头像框。",
 	},
 	msg_locked = {
 		en = "This frame is still locked: %s",
 		fr = "Ce cadre n'est pas encore débloqué : %s",
+		ru = "Эта рамка ещё не открыта: %s",
+		zh = "该头像框尚未解锁：%s",
 	},
 	msg_header = {
 		en = "Valour Achievements:",
 		fr = "Valour Achievements - succès :",
+		ru = "Valour Achievements — достижения:",
+		zh = "Valour Achievements 成就：",
 	},
 	msg_this_mission = {
 		en = "this mission",
 		fr = "cette mission",
+		ru = "эта миссия",
+		zh = "本次任务",
 	},
 	msg_series_line = {
 		en = "%s - tier %d/%d - %s",
 		fr = "%s - palier %d/%d - %s",
+		ru = "%s - ступень %d/%d - %s",
+		zh = "%s - 等级 %d/%d - %s",
 	},
 	msg_series_next = {
 		en = "next: %s (%s)",
 		fr = "prochain : %s (%s)",
+		ru = "далее: %s (%s)",
+		zh = "下一个：%s（%s）",
 	},
 	msg_series_done = {
 		en = "complete!",
 		fr = "terminée !",
+		ru = "выполнено!",
+		zh = "已完成！",
 	},
 	msg_debug_scale = {
 		en = "TEST MODE: targets multiplied by %s (debug_target_scale).",
@@ -103,18 +150,26 @@ local localization = {
 	book_category = {
 		en = "Valour Achievements",
 		fr = "Valour Achievements",
+		ru = "Valour Achievements",
+		zh = "Valour Achievements",
 	},
 	book_group_personal = {
 		en = "Personal",
 		fr = "Personnels",
+		ru = "Личные",
+		zh = "个人",
 	},
 	book_group_valour = {
 		en = "Valour",
 		fr = "Vaillance",
+		ru = "Доблесть",
+		zh = "英勇",
 	},
 	book_group_team_run = {
 		en = "Team (one mission)",
 		fr = "Équipe (une mission)",
+		ru = "Команда (одна миссия)",
+		zh = "团队（单次任务）",
 	},
 	msg_debug_test = {
 		en = "TEST MODE: lowered thresholds (debug_test_targets = true). /valour_reset confirm resets all progress.",
@@ -132,6 +187,144 @@ local localization = {
 		en = "Valour Achievements progress reset (Valorous Welcome kept).",
 		fr = "Progression Valour Achievements remise à zéro (Accueil valeureux conservé).",
 	},
+	book_stats = {
+		en = "Valour Stats",
+		fr = "Valour Stats",
+		ru = "Valour Stats",
+		zh = "Valour Stats",
+	},
+	book_stats_combat = {
+		en = "Combat",
+		fr = "Combat",
+		ru = "Бой",
+		zh = "战斗",
+	},
+	book_stats_support = {
+		en = "Team support",
+		fr = "Soutien",
+		ru = "Поддержка",
+		zh = "团队支援",
+	},
+	book_stats_missions = {
+		en = "Missions",
+		fr = "Missions",
+		ru = "Миссии",
+		zh = "任务",
+	},
+	stat_name_melee = {
+		en = "Melee kills",
+		fr = "Kills au corps à corps",
+		ru = "Убийства в ближнем бою",
+		zh = "近战击杀",
+	},
+	stat_name_ranged = {
+		en = "Ranged kills",
+		fr = "Kills à distance",
+		ru = "Убийства в дальнем бою",
+		zh = "远程击杀",
+	},
+	stat_name_headshots = {
+		en = "Headshots",
+		fr = "Headshots",
+		ru = "Попадания в голову",
+		zh = "爆头",
+	},
+	stat_name_elites = {
+		en = "Elites killed",
+		fr = "Élites tués",
+		ru = "Убито элитных врагов",
+		zh = "击杀精英",
+	},
+	stat_name_specials = {
+		en = "Specials killed",
+		fr = "Spéciaux tués",
+		ru = "Убито специалистов",
+		zh = "击杀特殊敌人",
+	},
+	stat_name_monsters = {
+		en = "Monsters killed",
+		fr = "Monstres tués",
+		ru = "Убито чудовищ",
+		zh = "击杀怪物",
+	},
+	stat_name_lords = {
+		en = "Lords defeated (team)",
+		fr = "Seigneurs vaincus (équipe)",
+		ru = "Побеждено лордов (команда)",
+		zh = "击败领主（团队）",
+	},
+	stat_name_revives = {
+		en = "Allies revived",
+		fr = "Alliés relevés",
+		ru = "Поднято союзников",
+		zh = "救起队友",
+	},
+	stat_name_heal_given = {
+		en = "Health restored to allies",
+		fr = "PV rendus aux alliés",
+		ru = "Восстановлено здоровья союзникам",
+		zh = "为队友恢复的生命值",
+	},
+	stat_name_deaths = {
+		en = "Deaths",
+		fr = "Morts",
+		ru = "Смерти",
+		zh = "死亡次数",
+	},
+	stat_name_playtime = {
+		en = "Time in missions",
+		fr = "Temps en mission",
+		ru = "Время в миссиях",
+		zh = "任务时间",
+	},
+	stat_name_diff_hardest = {
+		en = "Legend",
+		fr = "Légende",
+		ru = "Легенда",
+		zh = "传奇",
+	},
+	stat_name_diff_cataclysm = {
+		en = "Cataclysm",
+		fr = "Cataclysme",
+		ru = "Катаклизм",
+		zh = "灾变",
+	},
+	stat_name_diff_cataclysm_2 = {
+		en = "Cataclysm 2",
+		fr = "Cataclysme 2",
+		ru = "Катаклизм 2",
+		zh = "灾变 2",
+	},
+	stat_name_diff_cataclysm_3 = {
+		en = "Cataclysm 3",
+		fr = "Cataclysme 3",
+		ru = "Катаклизм 3",
+		zh = "灾变 3",
+	},
+	stat_difficulty_desc = {
+		en = "%s won · %s lost (%s)",
+		fr = "%s gagnées · %s perdues (%s)",
+		ru = "побед: %s · поражений: %s (%s)",
+		zh = "胜 %s · 负 %s（%s）",
+	},
+	stats_button = {
+		en = "Stats",
+		fr = "Stats",
+		ru = "Статистика",
+		zh = "统计",
+	},
+	stats_section = {
+		en = "— %s —",
+		fr = "— %s —",
+		ru = "— %s —",
+		zh = "— %s —",
+	},
+	stats_line = {
+		en = "%s: %s",
+		fr = "%s : %s",
+		ru = "%s: %s",
+		zh = "%s：%s",
+	},
 	msg_debug = {
 		en = "DEBUG MODE: all frames unlocked (debug_unlock_all = true).",
 		fr = "MODE DEBUG : tous les cadres sont débloqués (debug_unlock_all = true).",
@@ -140,13 +333,36 @@ local localization = {
 
 -- Les noms et descriptions des succès viennent directement du fichier de config.
 for _, tier in ipairs(config.tiers) do
-	localization["ach_name_" .. tier.id] = tier.name
+	all_texts["ach_name_" .. tier.id] = tier.name
 
-	localization["ach_desc_" .. tier.id] = tier.desc
+	all_texts["ach_desc_" .. tier.id] = tier.desc
 end
 
 for _, series in ipairs(config.series) do
-	localization["series_name_" .. series.id] = series.name
+	all_texts["series_name_" .. series.id] = series.name
 end
+
+-- Langue du mod (option F4 « language », enregistrée d'une session à l'autre
+-- par VMF). Par défaut : anglais, quelle que soit la langue du jeu.
+--   "auto" -> VMF choisit selon la langue du jeu (anglais si pas de traduction)
+--   "fr"   -> chaque texte ne garde que sa version française (« en » = repli VMF)
+-- VMF garde CETTE table : on la remplit en place, ce qui permet de changer de
+-- langue en cours de partie (voir on_setting_changed dans frames_of_valour.lua).
+local localization = {}
+
+local KEEP_ALL = { language_en = true, language_fr = true, language_ru = true, language_zh = true }
+
+local function apply_language(lang)
+	for key, texts in pairs(all_texts) do
+		if lang == "auto" or KEEP_ALL[key] then
+			localization[key] = texts
+		else
+			localization[key] = { en = texts[lang] or texts.en }
+		end
+	end
+end
+
+mod._apply_language = apply_language
+apply_language(mod:get("language") or "en")
 
 return localization

@@ -73,7 +73,7 @@ for _, series in ipairs(SERIES) do
 end
 
 -- Statistiques du jeu à surveiller (tout le reste est ignoré tout de suite).
-local WATCHED_STATS = { kills_per_breed = true }
+local WATCHED_STATS = { kills_per_breed = true, revives = true, kills_melee = true, kills_ranged = true, headshots = true }
 for _, series in ipairs(SERIES) do
 	if series.source.stat then
 		WATCHED_STATS[series.source.stat] = true
@@ -298,6 +298,14 @@ do
 	end
 end
 
+-- Happy Hour (ex-Ange gardien) comptait avant les PV rendus aux alliés ; il compte maintenant les
+-- potions bues. L'ancienne valeur est effacée une fois (paliers déjà obtenus conservés).
+if progress.values["migration:guardian_potions"] == nil then
+	progress.values.guardian_angel = nil
+	progress.values["stats:heal_given"] = nil
+	progress.values["migration:guardian_potions"] = 1
+end
+
 if tampered then
 	mod:warning("Progression modifiée hors du jeu détectée : les valeurs concernées ont été ignorées.")
 end
@@ -456,8 +464,31 @@ end
 
 -- Ajoute `amount` à une statistique suivie.
 -- `is_local` = la stat concerne le joueur local (pour les séries personnelles).
+-- Statistiques (onglet « Valour Stats » du livre) : cumuls enregistrés dans
+-- progress.values sous "stats:<nom>". Personnelles, sauf les seigneurs (équipe).
+local PERSONAL_STATS = {
+	["stat:kills_melee"] = "melee",
+	["stat:kills_ranged"] = "ranged",
+	["stat:headshots"] = "headshots",
+	["kills:elites"] = "elites",
+	["kills:specials"] = "specials",
+	["kills:monsters"] = "monsters",
+	["stat:revives"] = "revives",
+}
+
+local function add_stat(name, amount)
+	local key = "stats:" .. name
+	progress.values[key] = (progress.values[key] or 0) + amount
+end
+
 local function add_to(key, amount, is_local)
 	run[key] = (run[key] or 0) + amount
+
+	if is_local and PERSONAL_STATS[key] then
+		add_stat(PERSONAL_STATS[key], amount)
+	elseif key == "kills:lords" then
+		add_stat("lords", amount) -- seigneurs : toute l'équipe, comme Lord Slayer
+	end
 
 	local series_list = SERIES_BY_KEY[key]
 
@@ -536,6 +567,23 @@ local function is_versus()
 	return mechanism ~= nil and mechanism:current_mechanism_name() == "versus"
 end
 
+-- Les succès ne comptent qu'en campagne (missions classiques, y compris
+-- événements et contrats) : ni Versus, ni Chaos Wastes, ni Weaves.
+local function is_campaign()
+	local mechanism = Managers.mechanism
+
+	if mechanism and mechanism:current_mechanism_name() ~= "adventure" then
+		return false
+	end
+
+	local game_mode = Managers.state and Managers.state.game_mode
+	local ok, key = pcall(function()
+		return game_mode:game_mode_key()
+	end)
+
+	return not (ok and key == "weave")
+end
+
 -- Élites et spéciaux : listes du tableau des scores de fin de partie (ScoreboardHelper),
 -- pour compter exactement comme le jeu. Monstres : liste de la config.
 local CATEGORY_BREEDS = { elites = {}, specials = {}, monsters = {}, lords = {} }
@@ -556,7 +604,8 @@ end
 --   - en parallèle, les morts de monstres / seigneurs / boss vues par StatisticsUtil.register_kill
 --     (source 2), pour savoir laquelle fonctionne quand on n'est pas l'hôte.
 -- Le réglage est mémorisé : il reste actif au prochain lancement tant qu'on ne le coupe pas.
-local debug_kills = mod:get("debug_kills") == true
+-- Seulement avec les commandes de développement (debug_commands dans la config).
+local debug_kills = CONFIG.debug_commands == true and mod:get("debug_kills") == true
 local debug_seen = {}
 local debug_header_done = false
 
@@ -698,6 +747,29 @@ local PLAYTIME_SERIES = SERIES_BY_KEY.playtime or {}
 
 local time_since_hook_retry = 0
 
+local safe_difficulty
+
+-- Difficulté de la partie ("hardest" = Légende, "cataclysm", "cataclysm_2", "cataclysm_3"...).
+safe_difficulty = function()
+	local ok, difficulty = pcall(function()
+		return Managers.state.difficulty:get_difficulty()
+	end)
+
+	return ok and type(difficulty) == "string" and difficulty or "unknown"
+end
+
+-- Fin d'une mission de campagne : victoire si le jeu l'a déclarée, sinon défaite
+-- (équipe éliminée, partie quittée, /restart...).
+local function finish_mission_stats(won)
+	if not run.stats_mission or run.stats_done then
+		return
+	end
+
+	run.stats_done = true
+	add_stat((won and "won:" or "lost:") .. (run.difficulty or safe_difficulty()), 1)
+	save_progress()
+end
+
 mod.update = function(dt)
 	if #pending_hooks > 0 then
 		time_since_hook_retry = time_since_hook_retry + dt
@@ -708,12 +780,19 @@ mod.update = function(dt)
 		end
 	end
 
-	if not in_mission() then
+	if not in_mission() or not is_campaign() then
 		return
 	end
 
 	-- Durée de la mission en cours (remise à zéro à chaque chargement de niveau).
 	run.run_time = (run.run_time or 0) + dt
+	add_stat("playtime", dt)
+
+	-- Mission de campagne en cours : sa difficulté servira au bilan victoire / défaite.
+	if not run.stats_mission then
+		run.stats_mission = true
+		run.difficulty = safe_difficulty()
+	end
 
 	for _, series in ipairs(PLAYTIME_SERIES) do
 		progress.values[series.id] = (progress.values[series.id] or 0) + dt
@@ -735,6 +814,11 @@ end
 mod.on_game_state_changed = function(status, state_name)
 	apply_pending_hooks()
 
+	-- On quitte une partie (fin, abandon, /restart) : bilan de la mission.
+	if state_name == "StateIngame" then
+		finish_mission_stats(false)
+	end
+
 	if state_name == "StateIngame" and status == "enter" then
 		run = {}
 		debug_seen = {}
@@ -751,7 +835,7 @@ end
 -- modify_stat_by_amount (+montant, ex : dégâts). C'est ce qui alimente le
 -- tableau des scores de fin de partie, pour TOUS les joueurs de l'équipe.
 local function on_stat(stats_id, stat_name, sub_name, amount)
-	if not WATCHED_STATS[stat_name] or not in_mission() or is_versus() then
+	if not WATCHED_STATS[stat_name] or not in_mission() or not is_campaign() then
 		return
 	end
 
@@ -792,48 +876,61 @@ hook_when_ready("hook_safe", "StatisticsDatabase", "modify_stat_by_amount", func
 	end
 end)
 
--- Soins donnés aux alliés : tout soin passe par DamageUtils.heal_network(soigné, soigneur, montant, type),
--- appelé sur la machine du soigneur. On ne compte que les PV réellement rendus
--- (pas au-delà de la vie maximale), et pas les soins sur soi-même.
-local function missing_health(unit)
-	local ok, missing = pcall(function()
-		local health = ScriptUnit.has_extension(unit, "health_system")
+-- Potions bues (Happy Hour) : vitesse, force et concentration, pas les potions de soin.
+-- La fin de l'action de boire se joue sur la machine du joueur, hôte comme client.
+local COUNTED_POTIONS = {
+	speed_boost_potion = true,
+	damage_boost_potion = true,
+	cooldown_reduction_potion = true,
+}
 
-		if not health then
-			return nil
-		end
-
-		return health:get_max_health() - health:current_health()
-	end)
-
-	return ok and type(missing) == "number" and math.max(0, missing) or nil
+local function my_unit()
+	local local_player = Managers.player and Managers.player:local_player()
+	return local_player and local_player.player_unit
 end
 
-hook_when_ready("hook", "DamageUtils", "heal_network", function(func, healed_unit, healer_unit, heal_amount, ...)
-	if healed_unit ~= healer_unit and type(heal_amount) == "number" and heal_amount > 0
-		and in_mission() and not is_versus() then
-		local local_player = Managers.player:local_player()
-		local my_unit = local_player and local_player.player_unit
-		local is_ally = Managers.player:owner(healed_unit) ~= nil -- joueur ou bot
+hook_when_ready("hook", "ActionPotion", "finish", function(func, self, reason, ...)
+	local action = self.current_action
+	local template = action and action.buff_template
+	local drunk = reason == "action_complete" and COUNTED_POTIONS[template]
+		and self.owner_unit ~= nil and self.owner_unit == my_unit()
 
-		if my_unit and healer_unit == my_unit and is_ally then
-			local missing = missing_health(healed_unit)
-			local amount = missing and math.min(heal_amount, missing) or heal_amount
+	local results = { pcall(func, self, reason, ...) }
 
-			if amount > 0 then
-				add_to("heal_given", amount, true)
-			end
+	if not results[1] then
+		error(results[2], 0)
+	end
+
+	if drunk and in_mission() and is_campaign() then
+		add_to("potions", 1, true)
+	end
+
+	return unpack(results, 2)
+end)
+
+-- Morts du joueur local (passage à l'état « mort », pas les mises à terre).
+hook_when_ready("hook", "GenericStatusExtension", "set_dead", function(func, self, dead, ...)
+	local was_dead = self.dead
+	local result = func(self, dead, ...)
+
+	if dead and not was_dead and in_mission() and is_campaign() then
+		local local_player = Managers.player and Managers.player:local_player()
+
+		if local_player and self.player == local_player then
+			add_stat("deaths", 1)
 		end
 	end
 
-	return func(healed_unit, healer_unit, heal_amount, ...)
+	return result
 end)
 
 -- Mission gagnée : le jeu appelle register_complete_level dans sa branche "victoire".
 hook_when_ready("hook_safe", "StatisticsUtil", "register_complete_level", function()
-	if is_versus() then
+	if not is_campaign() then
 		return
 	end
+
+	finish_mission_stats(true)
 
 	for _, series in ipairs(SERIES) do
 		if series.scope == "team_run" then
@@ -1039,6 +1136,16 @@ end
 
 -- Changement dans le menu F4.
 mod.on_setting_changed = function(setting_id)
+	if setting_id == "language" then
+		-- Les textes changent tout de suite (chat, livre, inventaire) ; le menu
+		-- F4 lui-même se met à jour à sa prochaine ouverture.
+		if mod._apply_language then
+			mod._apply_language(mod:get("language") or "en")
+		end
+
+		return
+	end
+
 	if setting_id ~= "equipped_frame" then
 		return
 	end
@@ -1332,6 +1439,16 @@ local function book_text(text_id)
 		end
 	end
 
+	if text_id == "fov_book_stats" then
+		return mod:localize("book_stats")
+	end
+
+	local stats_group = text_id:match("^fov_book_stats_(.+)$")
+
+	if stats_group then
+		return mod:localize("book_stats_" .. stats_group)
+	end
+
 	if text_id:sub(1, #BOOK_SERIES_PREFIX) == BOOK_SERIES_PREFIX then
 		local series_id = text_id:sub(#BOOK_SERIES_PREFIX + 1)
 
@@ -1404,6 +1521,36 @@ local function build_book_category()
 end
 
 local BOOK_CATEGORY = build_book_category()
+
+-- Onglet « Valour Stats » : une ligne par statistique (nom + valeur), sans
+-- barre ni récompense. Les ids "fovstat_..." ne sont connus que du mod.
+local STATS_LAYOUT = {
+	{ group = "combat", stats = { "melee", "ranged", "elites", "specials", "monsters", "deaths" } },
+	{ group = "missions", stats = { "diff_cataclysm_3", "diff_cataclysm", "diff_hardest" } },
+}
+local STAT_PREFIX = "fovstat_"
+
+local function is_stat_id(id)
+	return type(id) == "string" and id:sub(1, #STAT_PREFIX) == STAT_PREFIX
+end
+
+local BOOK_STATS_CATEGORY
+
+do
+	local subcategories = {}
+
+	for _, section in ipairs(STATS_LAYOUT) do
+		local entries = {}
+
+		for _, name in ipairs(section.stats) do
+			entries[#entries + 1] = STAT_PREFIX .. name
+		end
+
+		subcategories[#subcategories + 1] = { name = "fov_book_stats_" .. section.group, type = "achievements", entries = entries }
+	end
+
+	BOOK_STATS_CATEGORY = { name = "fov_book_stats", type = "achievements", present_progression = false, categories = subcategories }
+end
 local extended_outline_cache = {}
 
 hook_when_ready("hook", "HeroViewStateAchievements", "_get_layout", function(func, self, layout_type, ...)
@@ -1413,17 +1560,17 @@ hook_when_ready("hook", "HeroViewStateAchievements", "_get_layout", function(fun
 		return layout
 	end
 
-	-- Copie du sommaire officiel + notre onglet à la fin (mise en cache).
+	-- Copie du sommaire officiel, avec notre onglet EN TÊTE de liste
+	-- (au-dessus de « Missions ») ; mise en cache.
 	local extended = extended_outline_cache[layout]
 
 	if not extended then
-		extended = setmetatable({ categories = {} }, { __index = layout })
+		extended = setmetatable({ categories = { BOOK_CATEGORY } }, { __index = layout })
 
-		for i, category in ipairs(layout.categories) do
-			extended.categories[i] = category
+		for _, category in ipairs(layout.categories) do
+			extended.categories[#extended.categories + 1] = category
 		end
 
-		extended.categories[#extended.categories + 1] = BOOK_CATEGORY
 		extended_outline_cache[layout] = extended
 	end
 
@@ -1500,11 +1647,68 @@ local function book_entry_data(tier)
 	}
 end
 
+-- 850, 1.2k, 15.4k, 100k, 1.5M
+local function short_number(n)
+	n = math.floor(n or 0)
+
+	local function trim(s)
+		return (s:gsub("%.0([kM])$", "%1"))
+	end
+
+	if n < 1000 then
+		return tostring(n)
+	elseif n < 100000 then
+		return trim(string.format("%.1fk", n / 1000))
+	elseif n < 1000000 then
+		return string.format("%dk", math.floor(n / 1000))
+	end
+
+	return trim(string.format("%.1fM", n / 1000000))
+end
+
+local function stat_value(name)
+	return progress.values["stats:" .. name] or 0
+end
+
+mod._stat_value, mod._short_number = stat_value, short_number -- pour les tests
+
+local function stat_entry_data(stat_id)
+	local name = stat_id:sub(#STAT_PREFIX + 1)
+	local difficulty = name:match("^diff_(.+)$")
+	local description
+
+	if difficulty then
+		local won, lost = stat_value("won:" .. difficulty), stat_value("lost:" .. difficulty)
+		local total = won + lost
+		local rate = total > 0 and (tostring(math.floor(won * 100 / total + 0.5)) .. "%") or "-"
+
+		description = mod:localize("stat_difficulty_desc", short_number(won), short_number(lost), rate)
+	elseif name == "playtime" then
+		local minutes = math.floor(stat_value("playtime") / 60)
+		description = string.format("%dh%02d", math.floor(minutes / 60), minutes % 60)
+	else
+		description = short_number(stat_value(name))
+	end
+
+	return {
+		id = stat_id,
+		name = mod:localize("stat_name_" .. name),
+		desc = description,
+		icon = difficulty and "achievement_trophy_victor_level_3" or "achievement_trophy_victor_level_1",
+		completed = true,
+		claimed = true, -- pas de bouton « réclamer »
+	}
+end
+
 hook_when_ready("hook", "AchievementManager", "get_data_by_id", function(func, self, achievement_id, ...)
 	local tier = TIER_BY_ID[achievement_id]
 
 	if tier then
 		return book_entry_data(tier)
+	end
+
+	if is_stat_id(achievement_id) then
+		return stat_entry_data(achievement_id)
 	end
 
 	return func(self, achievement_id, ...)
@@ -1565,6 +1769,8 @@ local function claim_book_widget(view, widget)
 	return true
 end
 
+local present_claim_reward -- définie plus bas (section objets d'inventaire)
+
 local function refresh_book_after_claim(view)
 	for _, name in ipairs({ "_update_new_status_for_current_tab", "_update_buttons_new_status", "_handle_claim_all_challenges" }) do
 		if view[name] then
@@ -1583,6 +1789,11 @@ hook_when_ready("hook", "HeroViewStateAchievements", "_claim_reward", function(f
 			end
 
 			refresh_book_after_claim(self)
+
+			-- Fenêtre de récompense au centre de l'écran, comme pour les succès officiels.
+			if present_claim_reward then
+				pcall(present_claim_reward, self, content.id)
+			end
 		end
 
 		return
@@ -1593,16 +1804,34 @@ end)
 
 -- « Tout réclamer » : nos succès sont réclamés ici, les officiels par le jeu.
 hook_when_ready("hook", "HeroViewStateAchievements", "_claim_multiple_rewards", function(func, self, challenge_widgets, ...)
-	local others, claimed_any = {}, false
+	local others, claimed_ids = {}, {}
 
-	for _, widget in ipairs(challenge_widgets or {}) do
+	-- Copie : le jeu passe sa propre liste (_claimable_challenge_widgets), dont
+	-- claim_book_widget retire chaque succès réclamé. La parcourir directement
+	-- en sautait un sur deux.
+	local widgets = {}
+
+	for i, widget in ipairs(challenge_widgets or {}) do
+		widgets[i] = widget
+	end
+
+	for _, widget in ipairs(widgets) do
 		local content = widget and widget.content
 
 		if content and TIER_BY_ID[content.id] then
-			claimed_any = claim_book_widget(self, widget) or claimed_any
+			if claim_book_widget(self, widget) then
+				claimed_ids[#claimed_ids + 1] = content.id
+			end
 		else
 			others[#others + 1] = widget
 		end
+	end
+
+	local claimed_any = #claimed_ids > 0
+
+	-- Une seule fenêtre qui enchaîne toutes les récompenses, comme le jeu.
+	if claimed_any and present_claim_reward then
+		pcall(present_claim_reward, self, claimed_ids)
 	end
 
 	if #others > 0 then
@@ -1647,10 +1876,138 @@ end)
 -- Nos icônes de récompense sont des images hors atlas : le jeu ne sait pas les
 -- « masquer » quand la liste défile, elles débordaient sous le livre. On les
 -- cache dès qu'elles sortent (même en partie) de la zone visible de la liste.
+-- Page d'accueil du livre : le bouton « Résumé » devient « Stats » et la lettre
+-- de Lohner au centre est remplacée par nos statistiques.
+local STATS_TEXT_SIZE = 24
+local STATS_TITLE_SIZE = 30
+local STATS_TITLE_COLOR = { 125, 25, 15 }
+local STATS_VALUE_COLOR = { 25, 60, 150 } -- valeurs en bleu, le reste en noir
+
+local function blue(text)
+	return string.format("{#color(%d,%d,%d)}%s{#reset()}", STATS_VALUE_COLOR[1], STATS_VALUE_COLOR[2], STATS_VALUE_COLOR[3], text)
+end
+
+-- Majuscules (lettres latines accentuées et cyrilliques comprises ; le chinois n'a pas de casse).
+local UPPER_EXTRA = {
+	["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["ç"] = "Ç", ["ô"] = "Ô", ["î"] = "Î", ["û"] = "Û", ["ù"] = "Ù",
+}
+
+local function utf8_upper(text)
+	text = text:upper()
+
+	for lower, upper in pairs(UPPER_EXTRA) do
+		text = text:gsub(lower, upper)
+	end
+
+	-- Cyrillique : а..п (D0 B0..BF) -> А..П (D0 90..9F), р..я (D1 80..8F) -> Р..Я (D0 A0..AF), ё -> Ё
+	text = text:gsub("\208([\176-\191])", function(b) return "\208" .. string.char(b:byte() - 32) end)
+	text = text:gsub("\209([\128-\143])", function(b) return "\208" .. string.char(b:byte() + 32) end)
+	text = text:gsub("\209\145", "\208\129")
+
+	return text
+end
+
+mod._utf8_upper = utf8_upper -- pour les tests
+
+local function stats_page_text()
+	local lines = {}
+	local function line(text) lines[#lines + 1] = text end
+	local function stat_line(name)
+		local value
+
+		if name == "playtime" then
+			local minutes = math.floor(stat_value("playtime") / 60)
+			value = string.format("%dh%02d", math.floor(minutes / 60), minutes % 60)
+		else
+			value = short_number(stat_value(name))
+		end
+
+		line(mod:localize("stats_line", mod:localize("stat_name_" .. name), blue(value)))
+	end
+
+	for index, section in ipairs(STATS_LAYOUT) do
+		if index > 1 then
+			line("")
+		end
+
+		-- Titre de section : plus gros, en majuscules et rouge sombre (directives de texte du jeu).
+		local title = mod:localize("stats_section", mod:localize("book_stats_" .. section.group))
+		line(string.format("{#size(%d);color(%d,%d,%d)}%s{#reset()}", STATS_TITLE_SIZE, STATS_TITLE_COLOR[1], STATS_TITLE_COLOR[2], STATS_TITLE_COLOR[3], utf8_upper(title)))
+
+		for _, name in ipairs(section.stats) do
+			local difficulty = name:match("^diff_(.+)$")
+
+			if difficulty then
+				local won, lost = stat_value("won:" .. difficulty), stat_value("lost:" .. difficulty)
+				local total = won + lost
+				local rate = total > 0 and (tostring(math.floor(won * 100 / total + 0.5)) .. "%") or "-"
+
+				line(mod:localize("stats_line", mod:localize("stat_name_" .. name),
+					mod:localize("stat_difficulty_desc", blue(short_number(won)), blue(short_number(lost)), rate)))
+			else
+				stat_line(name)
+			end
+		end
+	end
+
+	return table.concat(lines, "\n")
+end
+
+mod._stats_page_text = stats_page_text -- pour les tests
+
+local function show_stats_page(view)
+	local button = view._widgets_by_name and view._widgets_by_name.summary_button
+
+	if button and button.content then
+		button.content.title_text = mod:localize("stats_button")
+	end
+
+	local center = view._summary_widgets_by_name and view._summary_widgets_by_name.summary_center_text
+
+	if center and center.content and view._draw_summary then
+		center.content.text = stats_page_text()
+
+		local style = center.style and center.style.text
+
+		if style then
+			style.font_size = STATS_TEXT_SIZE
+			style.vertical_alignment = "top"
+		end
+	end
+end
+
+-- Lignes de stats : pas de récompense ni de mention « réclamée » à afficher.
+local STAT_HIDDEN_STYLES = {
+	"reward_background", "reward_swirl", "reward_icon", "reward_icon_background", "reward_hover",
+	"reward_icon_claimed", "reward_illusion_frame", "claimed_text", "claimed_text_shadow",
+}
+
 hook_when_ready("hook", "HeroViewStateAchievements", "draw", function(func, self, ...)
+	pcall(show_stats_page, self)
+
 	local widgets = self._achievement_widgets
 	local scenegraph = self.ui_scenegraph
 	local mask = scenegraph and scenegraph.achievement_window_mask
+
+	for _, widget in ipairs(widgets or {}) do
+		local content, style = widget.content, widget.style
+
+		if content and style and is_stat_id(content.id) then
+			for _, style_id in ipairs(STAT_HIDDEN_STYLES) do
+				local s = style[style_id]
+
+				if s and s.color then
+					s.color[1] = 0
+				elseif s and s.text_color then
+					s.text_color[1] = 0
+				end
+			end
+
+			if content.reward_button_hotspot then
+				content.reward_button_hotspot.disable_button = true
+			end
+		end
+	end
 
 	if widgets and mask and rawget(_G, "UISceneGraph") then
 		local ok, mask_pos = pcall(UISceneGraph.get_world_position, scenegraph, "achievement_window_mask")
@@ -1685,7 +2042,7 @@ hook_when_ready("hook", "AchievementManager", "setup_achievement_data_from_list"
 	local filtered = {}
 
 	for _, achievement_id in ipairs(achievement_ids or {}) do
-		if not TIER_BY_ID[achievement_id] then
+		if not TIER_BY_ID[achievement_id] and not is_stat_id(achievement_id) then
 			filtered[#filtered + 1] = achievement_id
 		end
 	end
@@ -1695,7 +2052,7 @@ end)
 
 -- Par sécurité : jamais de réclamation de récompense pour nos succès.
 hook_when_ready("hook", "AchievementManager", "can_claim_achievement_rewards", function(func, self, achievement_id, ...)
-	if TIER_BY_ID[achievement_id] then
+	if TIER_BY_ID[achievement_id] or is_stat_id(achievement_id) then
 		return false
 	end
 
@@ -1843,6 +2200,41 @@ end)
 local function item_interface()
 	local backend = Managers.backend
 	return backend and backend.get_interface and backend:get_interface("items")
+end
+
+-- Fenêtre « récompense obtenue » du livre (même affichage que le jeu : nom du
+-- cadre + son icône). Les fenêtres s'enchaînent si plusieurs sont réclamées.
+present_claim_reward = function(view, tier_ids)
+	if type(tier_ids) ~= "table" then
+		tier_ids = { tier_ids }
+	end
+
+	local interface = item_interface()
+
+	if not interface or not view._present_reward then
+		return
+	end
+
+	local Localize_fn = rawget(_G, "Localize")
+	local claimed = Localize_fn and Localize_fn("achv_menu_reward_claimed_title") or ""
+	local presentation = {}
+
+	for _, tier_id in ipairs(tier_ids) do
+		local item = interface:get_item_from_id(tier_backend_id(tier_id))
+
+		if item then
+			local name = Localize_fn and Localize_fn(item.data.display_name) or mod:localize("ach_name_" .. tier_id)
+
+			presentation[#presentation + 1] = {
+				{ widget_type = "description", value = { name, claimed } },
+				{ widget_type = "item", value = item },
+			}
+		end
+	end
+
+	if #presentation > 0 then
+		view:_present_reward(presentation)
+	end
 end
 
 -- Demande au jeu de reconstruire sa liste d'objets (au prochain accès).
@@ -2005,79 +2397,82 @@ end)
 -- /valour_preview         : revient au cadre normal.
 -- Pratique pour trouver le nom d'un cadre officiel ou vérifier un palier.
 -- Seulement pour toi : rien n'est envoyé aux autres joueurs.
-mod:command("valour_preview", mod:localize("preview_command_description"), function(name)
-	if not name or name == "" then
-		preview_frame = nil
-		mod:echo("%s", mod:localize("msg_preview_off"))
-		return
-	end
+-- Outils de développement : absents de la version publique (debug_commands = false).
+if CONFIG.debug_commands then
+	mod:command("valour_preview", mod:localize("preview_command_description"), function(name)
+		if not name or name == "" then
+			preview_frame = nil
+			mod:echo("%s", mod:localize("msg_preview_off"))
+			return
+		end
 
-	if TIER_BY_ID[name] or UIPlayerPortraitFrameSettings[frame_settings_name(name)] then
-		name = frame_settings_name(name) -- palier du mod ou cadre à l'essai (test_...)
-	end
+		if TIER_BY_ID[name] or UIPlayerPortraitFrameSettings[frame_settings_name(name)] then
+			name = frame_settings_name(name) -- palier du mod ou cadre à l'essai (test_...)
+		end
 
-	if UIPlayerPortraitFrameSettings[name] then
-		preview_frame = name
-		mod:echo("%s", mod:localize("msg_preview_on", name))
-	else
-		mod:echo("%s", mod:localize("msg_preview_unknown", name))
-	end
-end)
+		if UIPlayerPortraitFrameSettings[name] then
+			preview_frame = name
+			mod:echo("%s", mod:localize("msg_preview_on", name))
+		else
+			mod:echo("%s", mod:localize("msg_preview_unknown", name))
+		end
+	end)
 
--- /valour_list_frames [filtre] : liste les cadres du jeu.
---   Exemples : /valour_list_frames            (tous, écrits dans le journal)
---              /valour_list_frames geheim     (seulement ceux qui contiennent "geheim")
--- Les cadres marqués * n'ont aucun objet d'inventaire : probablement inutilisés
--- ou impossibles à obtenir. On les essaie avec /valour_preview <nom>.
-mod:command("valour_list_frames", mod:localize("list_command_description"), function(filter)
-	local settings = rawget(_G, "UIPlayerPortraitFrameSettings") or {}
-	local with_item = {}
-	local items = rawget(_G, "ItemMasterList") or {}
+	-- /valour_list_frames [filtre] : liste les cadres du jeu.
+	--   Exemples : /valour_list_frames            (tous, écrits dans le journal)
+	--              /valour_list_frames geheim     (seulement ceux qui contiennent "geheim")
+	-- Les cadres marqués * n'ont aucun objet d'inventaire : probablement inutilisés
+	-- ou impossibles à obtenir. On les essaie avec /valour_preview <nom>.
+	mod:command("valour_list_frames", mod:localize("list_command_description"), function(filter)
+		local settings = rawget(_G, "UIPlayerPortraitFrameSettings") or {}
+		local with_item = {}
+		local items = rawget(_G, "ItemMasterList") or {}
 
-	for key, item in pairs(items) do
-		if type(item) == "table" and item.slot_type == "frame" then
-			with_item[key] = true
+		for key, item in pairs(items) do
+			if type(item) == "table" and item.slot_type == "frame" then
+				with_item[key] = true
 
-			if type(item.temporary_template) == "string" then
-				with_item[item.temporary_template] = true
+				if type(item.temporary_template) == "string" then
+					with_item[item.temporary_template] = true
+				end
 			end
 		end
-	end
 
-	local names = {}
+		local names = {}
 
-	for name in pairs(settings) do
-		if type(name) == "string" and name ~= "default" and name:sub(1, 4) ~= "fov_"
-			and (not filter or filter == "" or name:find(filter, 1, true)) then
-			names[#names + 1] = name
-		end
-	end
-
-	table.sort(names)
-
-	local unused = 0
-
-	for _, name in ipairs(names) do
-		local line = with_item[name] and name or (name .. " *")
-
-		if not with_item[name] then
-			unused = unused + 1
+		for name in pairs(settings) do
+			if type(name) == "string" and name ~= "default" and name:sub(1, 4) ~= "fov_"
+				and (not filter or filter == "" or name:find(filter, 1, true)) then
+				names[#names + 1] = name
+			end
 		end
 
-		-- print() écrit directement dans le journal du jeu (console_logs).
-		print("[frames_of_valour] frame: " .. line)
+		table.sort(names)
 
-		if #names <= 30 then
-			mod:echo("%s", line)
+		local unused = 0
+
+		for _, name in ipairs(names) do
+			local line = with_item[name] and name or (name .. " *")
+
+			if not with_item[name] then
+				unused = unused + 1
+			end
+
+			-- print() écrit directement dans le journal du jeu (console_logs).
+			print("[frames_of_valour] frame: " .. line)
+
+			if #names <= 30 then
+				mod:echo("%s", line)
+			end
 		end
-	end
 
-	mod:echo("%s", mod:localize("msg_list_frames", #names, unused))
+		mod:echo("%s", mod:localize("msg_list_frames", #names, unused))
 
-	if #names > 30 then
-		mod:echo("%s", mod:localize("msg_list_frames_log"))
-	end
-end)
+		if #names > 30 then
+			mod:echo("%s", mod:localize("msg_list_frames_log"))
+		end
+	end)
+end
 
 -- /valour_reset : remet TOUTE la progression à zéro (valeurs + paliers débloqués).
 -- Seulement en mode test, pour ne pas exposer la commande aux joueurs.
@@ -2126,11 +2521,13 @@ end
 
 -- /valour_debug_kills : active / désactive le diagnostic des kills (journal console_logs).
 -- Sert à vérifier les noms internes des seigneurs pour « Tueur de seigneurs ».
-mod:command("valour_debug_kills", mod:localize("debug_kills_command_description"), function()
-	debug_kills = not debug_kills
-	mod:set("debug_kills", debug_kills)
-	mod:echo("%s", mod:localize(debug_kills and "msg_debug_kills_on" or "msg_debug_kills_off"))
-end)
+if CONFIG.debug_commands then
+	mod:command("valour_debug_kills", mod:localize("debug_kills_command_description"), function()
+		debug_kills = not debug_kills
+		mod:set("debug_kills", debug_kills)
+		mod:echo("%s", mod:localize(debug_kills and "msg_debug_kills_on" or "msg_debug_kills_off"))
+	end)
+end
 
 -- =====================================================================
 -- 8. Activation / désactivation
@@ -2147,6 +2544,7 @@ mod.on_disabled = function()
 end
 
 mod.on_unload = function()
+	finish_mission_stats(false)
 	save_progress()
 	remove_materials()
 end

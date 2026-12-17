@@ -1,6 +1,6 @@
 -- Description du mod pour VMF : nom affiché, options du menu F4, textures.
 -- Le choix du cadre se fait uniquement dans l'inventaire du héros (Cosmétiques >
--- Portraits) : le menu F4 ne garde que l'option du niveau.
+-- Portraits) : le menu F4 ne garde que la langue du mod et l'option du niveau.
 local mod = get_mod("frames_of_valour")
 local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_defs")
 
@@ -18,6 +18,18 @@ return {
 	},
 	options = {
 		widgets = {
+			{
+				setting_id = "language",
+				type = "dropdown",
+				default_value = "en",
+				options = {
+					{ text = "language_en", value = "en" },
+					{ text = "language_fr", value = "fr" },
+					{ text = "language_ru", value = "ru" },
+					{ text = "language_zh", value = "zh" },
+					{ text = "language_auto", value = "auto" },
+				},
+			},
 			{
 				setting_id = "hide_level",
 				type = "checkbox",

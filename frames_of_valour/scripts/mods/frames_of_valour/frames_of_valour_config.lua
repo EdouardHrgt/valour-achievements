@@ -29,18 +29,22 @@ return {
 
 	-- true = écrit dans le journal du jeu (console_logs) chaque écran qui crée un
 	-- portrait, pour trouver les écrans à adapter (ex : fin de Weave). À remettre à false.
-	debug_log_portraits = true,
+	debug_log_portraits = false,
 
 	-- true = les paliers qui ont une `texture` l'utilisent (tes propres images).
 	-- false = tous les paliers utilisent leur cadre provisoire `frame` (cadres du jeu).
 	use_custom_textures = true,
+	-- true = commandes de développement disponibles : /valour_preview,
+	-- /valour_list_frames, /valour_debug_kills. false = seulement /valour.
+	debug_commands = false,
+
 	-- ⚠ Avant de publier : debug_unlock_all = false, debug_target_scale = 1,
-	--   debug_test_targets = false et debug_log_portraits = false.
+	--   debug_test_targets = false, debug_log_portraits = false et debug_commands = false.
 
 	-- true = remplace les seuils par ceux de `test_targets` ci-dessous (test en jeu
 	-- en 1 ou 2 parties), et active la commande /valour_reset (remise à zéro).
 	-- Les séries / paliers absents de la liste gardent leurs seuils normaux.
-	debug_test_targets = true,
+	debug_test_targets = false,
 
 	-- Seuils de test, par id de série, dans l'ordre des paliers.
 	-- Temps de jeu (veteran) et durée de mission (touch_some_grass) : en MINUTES.
@@ -53,7 +57,7 @@ return {
 		special_hunters = { 10, 50, 60 },
 		monster_slayers = { 1, 2, 3 },
 		lord_slayer = { 1 },
-		guardian_angel = { 10, 100, 150 },
+		guardian_angel = { 1, 2, 3 },
 		touch_some_grass = { 15 },
 	},
 
@@ -140,8 +144,8 @@ return {
 			scope = "personal",
 			book_group = "valour", -- même sous-catégorie du livre que Hall of Valour (limite : 11)
 			source = { welcome = true },
-			name = { en = "Valorous Welcome", fr = "Accueil valeureux" },
-			desc = { en = "Install Valour Achievements.", fr = "Installer Valour Achievements." },
+			name = { en = "Valorous Welcome", fr = "Accueil valeureux", ru = "Доблестное приветствие", zh = "英勇的欢迎" },
+			desc = { en = "Install Valour Achievements.", fr = "Installer Valour Achievements.", ru = "Установить Valour Achievements.", zh = "安装 Valour Achievements。" },
 			tiers = {
 				{ target = 0, frame = "frame_0027", texture = "fov_wolves_t01", size = { 138, 119 }, offset = { 0, -54, 0 } }, -- loups gris-bleu, anneau or
 			},
@@ -150,44 +154,44 @@ return {
 			id = "veteran",
 			scope = "personal",
 			source = { playtime = true },
-			name = { en = "Veteran of the Modded Realm", fr = "Vétéran du royaume moddé" },
-			desc = { en = "Spend %s hours in missions.", fr = "Passer %s heures en mission." },
+			name = { en = "Veteran of the Modded Realm", fr = "Vétéran du royaume moddé", ru = "Ветеран мира модов", zh = "模组领域老兵" },
+			desc = { en = "Spend %s hours in missions.", fr = "Passer %s heures en mission.", ru = "Провести %s ч в миссиях.", zh = "在任务中度过 %s 小时。" },
 			-- Cadres « épées » : cuivre (1 h, pour accrocher les nouveaux joueurs), vert, bleu, rouge, puis or.
 			-- Sans use_custom_textures : cadres de la Geheimnisnacht.
 			tiers = {
 				{ target = 1,   frame = "frame_0028", texture = "fov_swords_t05", size = { 152, 158 }, offset = { 0, -78, 0 } },
 				{ target = 5,   frame = "frame_geheimnisnacht_03", layers = { 1 }, texture = "fov_swords_t01", size = { 152, 158 }, offset = { 0, -78, 0 } },
 				{ target = 25,  frame = "frame_geheimnisnacht_03", layers = { 1, 4 }, texture = "fov_swords_t02", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 50,  frame = "frame_geheimnisnacht_03", texture = "fov_swords_t03", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 100, frame = "frame_geheimnisnacht_04", texture = "fov_swords_t04b", size = { 152, 158 }, offset = { 0, -78, 0 } },
+				{ target = 50,  frame = "frame_geheimnisnacht_03", texture = "fov_swords_t04b", size = { 152, 158 }, offset = { 0, -78, 0 } },
+				{ target = 100, frame = "frame_geheimnisnacht_04", texture = "fov_swords_t03", size = { 152, 158 }, offset = { 0, -78, 0 } },
 			},
 		},
 		{
 			id = "sigmars_hand",
 			scope = "personal",
-			source = { stat = "kills_melee" },
-			name = { en = "Sigmar's Hand", fr = "Main de Sigmar" },
-			desc = { en = "Kill %s enemies in melee.", fr = "Tuer %s ennemis au corps à corps." },
+			source = { kills = "total" }, -- tous les kills (corps à corps, distance, capacités...)
+			name = { en = "Sigmar's Hand", fr = "Main de Sigmar", ru = "Длань Зигмара", zh = "西格玛之手" },
+			desc = { en = "Kill %s enemies.", fr = "Tuer %s ennemis.", ru = "Убить %s врагов.", zh = "击杀 %s 名敌人。" },
 			-- Série « crânes » retouchée (planche Skulls_bench, runes et ailes dorées), texture en 2x.
 			tiers = {
 				{ target = 5000, frame = "frame_0001", texture = "fov_skulls_bench01", size = { 123, 125 }, offset = { 0, -60, 0 } },
 				{ target = 10000, frame = "frame_0002", texture = "fov_skulls_bench02", size = { 130, 138 }, offset = { 0, -60, 0 } },
-				{ target = 50000, frame = "frame_0003", texture = "fov_skulls_bench03", size = { 129, 138 }, offset = { 0, -60, 0 } },
-				{ target = 100000, frame = "frame_0004", texture = "fov_skulls_bench04", size = { 129, 138 }, offset = { 0, -60, 0 } },
-				{ target = 150000, frame = "frame_0005", texture = "fov_skulls_bench05", size = { 129, 138 }, offset = { 0, -60, 0 } },
-				{ target = 200000, frame = "frame_0008", texture = "fov_skulls_bench06", size = { 128, 138 }, offset = { 0, -60, 0 } },
-				{ target = 250000, frame = "frame_0009", texture = "fov_skulls_bench07", size = { 129, 138 }, offset = { 0, -60, 0 } },
-				{ target = 300000, frame = "frame_0010", texture = "fov_skulls_bench08", size = { 129, 138 }, offset = { 0, -60, 0 } },
-				{ target = 400000, frame = "frame_0011", texture = "fov_skulls_bench09", size = { 127, 138 }, offset = { 0, -60, 0 } },
-				{ target = 500000, frame = "frame_0012", texture = "fov_skulls_bench10", size = { 128, 140 }, offset = { 0, -63, 0 } },
+				{ target = 25000, frame = "frame_0003", texture = "fov_skulls_bench03", size = { 129, 138 }, offset = { 0, -60, 0 } },
+				{ target = 50000, frame = "frame_0004", texture = "fov_skulls_bench04", size = { 129, 138 }, offset = { 0, -60, 0 } },
+				{ target = 75000, frame = "frame_0005", texture = "fov_skulls_bench05", size = { 129, 138 }, offset = { 0, -60, 0 } },
+				{ target = 100000, frame = "frame_0008", texture = "fov_skulls_bench06", size = { 128, 138 }, offset = { 0, -60, 0 } },
+				{ target = 125000, frame = "frame_0009", texture = "fov_skulls_bench07", size = { 129, 138 }, offset = { 0, -60, 0 } },
+				{ target = 150000, frame = "frame_0010", texture = "fov_skulls_bench08", size = { 129, 138 }, offset = { 0, -60, 0 } },
+				{ target = 200000, frame = "frame_0011", texture = "fov_skulls_bench09", size = { 127, 138 }, offset = { 0, -60, 0 } },
+				{ target = 250000, frame = "frame_0012", texture = "fov_skulls_bench10", size = { 128, 140 }, offset = { 0, -63, 0 } },
 			},
 		},
 		{
 			id = "skulls",
 			scope = "personal",
 			source = { stat = "headshots" },
-			name = { en = "Skull Collector", fr = "Collectionneur de crânes" },
-			desc = { en = "Land %s headshots.", fr = "Réussir %s headshots." },
+			name = { en = "Skull Collector", fr = "Collectionneur de crânes", ru = "Собиратель черепов", zh = "颅骨收藏家" },
+			desc = { en = "Land %s headshots.", fr = "Réussir %s headshots.", ru = "Сделать %s попаданий в голову.", zh = "完成 %s 次爆头。" },
 			-- Anneaux II, III et IV (l'anneau I, trop fin, n'est plus utilisé).
 			tiers = {
 				{ target = 5000,  frame = "frame_0018", texture = "fov_rings_t02", size = { 158, 153 }, offset = { 0, -65, 0 } },
@@ -199,36 +203,38 @@ return {
 			id = "sharpshooter",
 			scope = "personal",
 			source = { stat = "kills_ranged" },
-			name = { en = "Sharpshooter", fr = "Fine gâchette" },
-			desc = { en = "Kill %s enemies at range.", fr = "Tuer %s ennemis à distance." },
-			-- Série « magie bleue » (dessins II et III).
+			name = { en = "Sharpshooter", fr = "Fine gâchette", ru = "Меткий стрелок", zh = "神射手" },
+			desc = { en = "Kill %s enemies at range.", fr = "Tuer %s ennemis à distance.", ru = "Убить %s врагов в дальнем бою.", zh = "远程击杀 %s 名敌人。" },
+			-- Anneaux de pierre runiques : runes vertes, bleues, dorées puis rouges.
 			tiers = {
-				{ target = 5000,  frame = "frame_0014", texture = "fov_bluemagic_t02", size = { 129, 133 }, offset = { 0, -64, 0 } },
+				{ target = 5000,  frame = "frame_0014", texture = "fov_sharpshooter_t01", size = { 130, 130 }, offset = { 0, -62, 0 } },
 				{ target = 10000, frame = "frame_0015", texture = "fov_bluemagic_t03", size = { 140, 150 }, offset = { 0, -72, 0 } },
+				{ target = 15000, frame = "frame_0021", texture = "fov_sharpshooter_t03", size = { 141.5, 150 }, offset = { 0, -72, 0 } },
+				{ target = 25000, frame = "frame_0022", texture = "fov_sharpshooter_t04", size = { 141.5, 150 }, offset = { 0, -72, 0 } },
 			},
 		},
 		{
 			id = "elite_breakers",
 			scope = "personal",
 			source = { kills = "elites" },
-			name = { en = "Elite Breakers", fr = "Briseurs d'élite" },
-			desc = { en = "Kill %s elites.", fr = "Tuer %s élites." },
-			-- Anneaux lumineux verts (circles green).
+			name = { en = "Elite Breakers", fr = "Briseurs d'élite", ru = "Сокрушители элиты", zh = "精英粉碎者" },
+			desc = { en = "Kill %s elites.", fr = "Tuer %s élites.", ru = "Убить %s элитных врагов.", zh = "击杀 %s 名精英敌人。" },
+			-- Anneaux arcaniques verts (t1 pinceau, t2 et t3 runiques).
 			tiers = {
-				{ target = 2000,  frame = "frame_0024", texture = "fov_circles_green_t01", size = { 116, 136 }, offset = { 0, -62, 0 } },
-				{ target = 10000, frame = "frame_0025", texture = "fov_circles_green_t02", size = { 130, 130 }, offset = { 0, -60, 0 } },
-				{ target = 25000, frame = "frame_0026", texture = "fov_circles_green_t03", size = { 134, 132 }, offset = { 0, -62, 0 } },
+				{ target = 2000,  frame = "frame_0024", texture = "fov_arcane_green_t01", size = { 113.5, 126 }, offset = { 0, -61.5, 0 } },
+				{ target = 10000, frame = "frame_0025", texture = "fov_arcane_green_t02", size = { 128, 133 }, offset = { 0, -64.5, 0 } },
+				{ target = 25000, frame = "frame_0026", texture = "fov_arcane_green_t03", size = { 123, 134 }, offset = { 0, -63.5, 0 } },
 			},
 		},
 		{
 			id = "special_hunters",
 			scope = "personal",
 			source = { kills = "specials" },
-			name = { en = "Special Hunters", fr = "Traqueurs de spéciaux" },
-			desc = { en = "Kill %s specials.", fr = "Tuer %s spéciaux." },
+			name = { en = "Special Hunters", fr = "Traqueurs de spéciaux", ru = "Охотники на специалистов", zh = "特殊敌人猎手" },
+			desc = { en = "Kill %s specials.", fr = "Tuer %s spéciaux.", ru = "Убить %s специалистов.", zh = "击杀 %s 名特殊敌人。" },
 			-- Anneaux argent (circles silver).
 			tiers = {
-				{ target = 500,  frame = "frame_0016", texture = "fov_circles_silver_t01", size = { 124, 145 }, offset = { 0, -69.5, 0 } }, -- agrandi : sans halo, l'anneau doit couvrir les coins du portrait
+				{ target = 500,  frame = "frame_0016", texture = "fov_arcane_white_t01", size = { 114.5, 126 }, offset = { 0, -62, 0 } }, -- anneau pinceau blanc
 				{ target = 2500, frame = "frame_0017", texture = "fov_circles_silver_t02", size = { 130, 130 }, offset = { 0, -60, 0 } },
 				{ target = 5000, frame = "frame_0034", texture = "fov_circles_silver_t03", size = { 134, 132 }, offset = { 0, -62, 0 } },
 			},
@@ -237,13 +243,13 @@ return {
 			id = "monster_slayers",
 			scope = "personal",
 			source = { kills = "monsters" },
-			name = { en = "Monster Slayers", fr = "Tueurs de monstres" },
-			desc = { en = "Kill %s monsters (killing blow).", fr = "Tuer %s monstres (coup fatal)." },
-			-- Anneaux lumineux bleus (circles blue).
+			name = { en = "Monster Slayers", fr = "Tueurs de monstres", ru = "Истребители чудовищ", zh = "怪物杀手" },
+			desc = { en = "Kill %s monsters (killing blow).", fr = "Tuer %s monstres (coup fatal).", ru = "Убить %s чудовищ (добивающий удар).", zh = "对 %s 只怪物造成致命一击。" },
+			-- Anneaux arcaniques bleus (t1 pinceau, t2 et t3 runiques).
 			tiers = {
-				{ target = 5,  frame = "frame_0029", texture = "fov_circles_blue_t01", size = { 116, 136 }, offset = { 0, -62, 0 } },
-				{ target = 25, frame = "frame_0036", texture = "fov_circles_blue_t02", size = { 130, 130 }, offset = { 0, -60, 0 } },
-				{ target = 50, frame = "frame_0037", texture = "fov_circles_blue_t03", size = { 134, 132 }, offset = { 0, -62, 0 } },
+				{ target = 5,  frame = "frame_0029", texture = "fov_arcane_blue_t01", size = { 114.5, 126 }, offset = { 0, -60.5, 0 } },
+				{ target = 25, frame = "frame_0036", texture = "fov_arcane_blue_t02", size = { 128, 133 }, offset = { 0, -64.5, 0 } },
+				{ target = 50, frame = "frame_0037", texture = "fov_arcane_blue_t03", size = { 123, 134 }, offset = { 0, -63.5, 0 } },
 			},
 		},
 		{
@@ -252,8 +258,8 @@ return {
 			id = "lord_slayer",
 			scope = "personal",
 			source = { kills = "lords", team = true },
-			name = { en = "Lord Slayer", fr = "Tueur de seigneurs" },
-			desc = { en = "Defeat %s lords with your team.", fr = "Vaincre %s seigneurs avec ton équipe." },
+			name = { en = "Lord Slayer", fr = "Tueur de seigneurs", ru = "Убийца лордов", zh = "领主杀手" },
+			desc = { en = "Defeat %s lords with your team.", fr = "Vaincre %s seigneurs avec ton équipe.", ru = "Победить %s лордов вместе с командой.", zh = "与队友一起击败 %s 名领主。" },
 			tiers = {
 				{ target = 10, frame = "frame_0032", texture = "fov_drakes", size = { 124, 140 }, offset = { 0, -64, 0 } }, -- drakes de pierre
 			},
@@ -261,15 +267,15 @@ return {
 		{
 			id = "guardian_angel",
 			scope = "personal",
-			-- Points de vie rendus aux alliés (trousse, talents, auras...), soins réellement utiles uniquement.
-			source = { heal_given = true },
-			name = { en = "Guardian Angel", fr = "Ange gardien" },
-			desc = { en = "Restore %s health to your allies.", fr = "Rendre %s points de vie à vos alliés." },
+			-- Potions bues : vitesse, force, concentration (pas les potions de soin).
+			source = { potions = true },
+			name = { en = "Happy Hour", fr = "Happy Hour", ru = "Счастливый час", zh = "欢乐时光" },
+			desc = { en = "Drink %s Strength, Speed or Concentration potions.", fr = "Boire %s potions de force, de vitesse ou de concentration.", ru = "Выпить %s зелий силы, скорости или концентрации.", zh = "喝下 %s 瓶力量、速度或专注药水。" },
 			-- Série « tank ».
 			tiers = {
-				{ target = 1000, frame = "frame_0006", texture = "fov_guardian_t01", size = { 114, 146 }, offset = { 0, -71.0, 0 } },
-				{ target = 5000, frame = "frame_0007", texture = "fov_guardian_t02", size = { 114, 146 }, offset = { 0, -71.5, 0 } },
-				{ target = 10000, frame = "frame_0013", texture = "fov_guardian_t03", size = { 114, 150 }, offset = { 0, -72.5, 0 } },
+				{ target = 15, frame = "frame_0006", texture = "fov_guardian_t01", size = { 114, 146 }, offset = { 0, -72.0, 0 } },
+				{ target = 35, frame = "frame_0007", texture = "fov_guardian_t02", size = { 114, 146 }, offset = { 0, -71.5, 0 } },
+				{ target = 75, frame = "frame_0013", texture = "fov_guardian_t03", size = { 114, 150 }, offset = { 0, -72.5, 0 } },
 			},
 		},
 
@@ -280,10 +286,12 @@ return {
 			scope = "team_run",
 			source = { run_time = true },
 			require_victory = true,
-			name = { en = "Touch Some Grass", fr = "Va toucher de l'herbe" },
+			name = { en = "Touch Some Grass", fr = "Va toucher de l'herbe", ru = "Иди потрогай траву", zh = "出门摸摸草吧" },
 			desc = {
 				en = "Win a mission that lasted more than %s minutes.",
 				fr = "Gagner une mission qui a duré plus de %s minutes.",
+				ru = "Выиграть миссию, длившуюся более %s минут.",
+				zh = "赢得一场持续超过 %s 分钟的任务。",
 			},
 			tiers = {
 				{ target = 60, frame = "frame_0030", texture = "fov_lions_t01", size = { 139, 119 }, offset = { 0, -54, 0 } }, -- lions blancs, anneau or
@@ -298,10 +306,12 @@ return {
 			scope = "personal",
 			book_group = "valour",
 			source = { meta = true },
-			name = { en = "Hall of Valour", fr = "Panthéon de la vaillance" },
+			name = { en = "Hall of Valour", fr = "Panthéon de la vaillance", ru = "Зал доблести", zh = "英勇殿堂" },
 			desc = {
 				en = "Complete every other Valour achievement (%s tiers).",
 				fr = "Compléter tous les autres succès Valour (%s paliers).",
+				ru = "Выполнить все остальные достижения Valour (ступеней: %s).",
+				zh = "完成所有其他 Valour 成就（共 %s 个等级）。",
 			},
 			tiers = {
 				{ target = 0, frame = "frame_0031", texture = "fov_bear", size = { 124, 145 }, offset = { 0, -68, 0 } }, -- tête d'ours blanc
@@ -314,15 +324,7 @@ return {
 	-- (ex : /valour_preview test_tank_t01). Nécessite use_custom_textures = true.
 	-- Quand un cadre te plaît, dis à quelle série l'attribuer.
 	test_frames = {
-		-- Anneaux lumineux glace (circles ice), pour de futurs succès.
-		{ id = "circles_ice_t01", texture = "fov_circles_ice_t01", size = { 116, 136 }, offset = { 0, -62, 0 } },
-		{ id = "circles_ice_t02", texture = "fov_circles_ice_t02", size = { 130, 130 }, offset = { 0, -60, 0 } },
-		{ id = "circles_ice_t03", texture = "fov_circles_ice_t03", size = { 134, 132 }, offset = { 0, -62, 0 } },
-		-- Lions blancs (anneau + deux têtes), à attribuer.
-		{ id = "lions_t02", texture = "fov_lions_t02", size = { 134, 116 }, offset = { 0, -54.5, 0 } },   -- lions blancs, anneau or
-		-- Grille de mesure : carré de 10 unités, lignes jaunes à x = ±40 et y = ±50,
-		-- vertes au centre, contour rouge = forme du portrait supposée par Claude.
-		{ id = "calibration", texture = "fov_calibration", size = { 150, 180 }, offset = { 0, -90, 0 } },
+		-- Vide en version publique. Ajouter ici les cadres à essayer avec /valour_preview.
 	},
 
 	-- Fichiers de matériaux (tes textures), chargés si use_custom_textures = true.
