@@ -909,3 +909,291 @@ fov_guardian_t03_icon = {
 	variables = {
 	}
 }
+
+fov_warriors_bane_t01 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t01"
+	}
+	variables = {
+	}
+}
+
+fov_warriors_bane_t01_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t01_icon"
+	}
+	variables = {
+	}
+}
+
+fov_warriors_bane_t02 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t02"
+	}
+	variables = {
+	}
+}
+
+fov_warriors_bane_t02_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t02_icon"
+	}
+	variables = {
+	}
+}
+
+fov_warriors_bane_t03 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t03"
+	}
+	variables = {
+	}
+}
+
+fov_warriors_bane_t03_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_warriors_bane_t03_icon"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t01 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t01"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t01_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t01_icon"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t02 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t02"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t02_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t02_icon"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t03 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t03"
+	}
+	variables = {
+	}
+}
+
+fov_shieldbreaker_t03_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_shieldbreaker_t03_icon"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t01 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t01"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t01_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t01_icon"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t02 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t02"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t02_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t02_icon"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t03 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t03"
+	}
+	variables = {
+	}
+}
+
+fov_vermin_sweeper_t03_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_vermin_sweeper_t03_icon"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t01 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t01"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t01_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t01_icon"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t02 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t02"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t02_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t02_icon"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t03 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t03"
+	}
+	variables = {
+	}
+}
+
+fov_frenzy_breaker_t03_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_frenzy_breaker_t03_icon"
+	}
+	variables = {
+	}
+}

@@ -53,6 +53,8 @@ for _, series in ipairs(config.series) do
 		series.key = "stat:" .. source.stat
 	elseif source.kills then
 		series.key = "kills:" .. source.kills
+	elseif source.breeds then
+		series.key = "kills:" .. series.id -- kills de types d'ennemis précis
 	elseif source.run_time then
 		series.key = "run_time" -- durée de la mission en cours
 	elseif source.potions then

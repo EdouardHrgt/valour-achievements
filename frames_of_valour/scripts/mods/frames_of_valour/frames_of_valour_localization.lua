@@ -28,10 +28,10 @@ local all_texts = {
 		zh = "游戏语言",
 	},
 	mod_description = {
-		en = "12 new campaign achievements (38 tiers), each tier unlocks an exclusive portrait frame. Versus, Chaos Wastes and Weaves are not covered. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
-		fr = "12 nouveaux succès de campagne (38 paliers), chaque palier débloque un cadre de portrait exclusif. Versus, Chaos Wastes et Weaves ne sont pas couverts. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
-		ru = "12 новых достижений для кампании (38 ступеней), каждая ступень открывает уникальную рамку портрета. Versus, Chaos Wastes и Weaves не учитываются. Смотрите вкладку Valour Achievements в книге достижений или введите /valour в чате.",
-		zh = "12 个新的战役成就（38 个等级），每个等级解锁一个专属头像框。不包括 Versus、Chaos Wastes 和 Weaves 模式。请查看成就书中的 Valour Achievements 标签页，或在聊天中输入 /valour。",
+		en = "16 new campaign achievements (50 tiers), each tier unlocks an exclusive portrait frame. Versus, Chaos Wastes and Weaves are not covered. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
+		fr = "16 nouveaux succès de campagne (50 paliers), chaque palier débloque un cadre de portrait exclusif. Versus, Chaos Wastes et Weaves ne sont pas couverts. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
+		ru = "16 новых достижений для кампании (50 ступеней), каждая ступень открывает уникальную рамку портрета. Versus, Chaos Wastes и Weaves не учитываются. Смотрите вкладку Valour Achievements в книге достижений или введите /valour в чате.",
+		zh = "16 个新的战役成就（50 个等级），每个等级解锁一个专属头像框。不包括 Versus、Chaos Wastes 和 Weaves 模式。请查看成就书中的 Valour Achievements 标签页，或在聊天中输入 /valour。",
 	},
 	hide_level = {
 		en = "Hide player level on portraits (recommended)",
@@ -164,6 +164,12 @@ local all_texts = {
 		fr = "Vaillance",
 		ru = "Доблесть",
 		zh = "英勇",
+	},
+	book_group_elites = {
+		en = "Elites",
+		fr = "Élites",
+		ru = "Элита",
+		zh = "精英",
 	},
 	book_group_team_run = {
 		en = "Team (one mission)",

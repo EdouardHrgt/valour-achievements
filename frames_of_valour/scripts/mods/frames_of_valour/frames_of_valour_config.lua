@@ -36,7 +36,11 @@ return {
 	use_custom_textures = true,
 	-- true = commandes de développement disponibles : /valour_preview,
 	-- /valour_list_frames, /valour_debug_kills. false = seulement /valour.
-	debug_commands = false,
+	debug_commands = true,
+
+	-- TEST : true = écrit l'état des mods de difficulté (Onslaught, Dutch Spice,
+	-- Deathwish...) dans le journal à chaque niveau chargé. false pour publier.
+	debug_difficulty_probe = true,
 
 	-- ⚠ Avant de publier : debug_unlock_all = false, debug_target_scale = 1,
 	--   debug_test_targets = false, debug_log_portraits = false et debug_commands = false.
@@ -59,6 +63,10 @@ return {
 		lord_slayer = { 1 },
 		guardian_angel = { 1, 2, 3 },
 		touch_some_grass = { 15 },
+		warriors_bane = { 2, 4, 6 },
+		shieldbreaker = { 1, 2, 3 },
+		vermin_sweeper = { 3, 6, 10 },
+		frenzy_breaker = { 3, 6, 10 },
 	},
 
 	-- Types de monstres comptés dans la catégorie "monsters".
@@ -102,6 +110,7 @@ return {
 		            { stat = "kills_melee" }  kills au corps à corps
 		            { stat = "kills_ranged" } kills à distance
 		            { kills = "elites" }      kills d'élites ("specials", "monsters", "lords", "total")
+		            { breeds = { "chaos_warrior", ... } } kills de ces types d'ennemis précis
 		            team = true (dans source) : compte aussi les kills de toute l'équipe,
 		                                      dans les missions où le joueur est présent
 		  require_victory : (team_run) validé seulement en fin de mission GAGNÉE
@@ -215,6 +224,7 @@ return {
 		},
 		{
 			id = "elite_breakers",
+			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
 			scope = "personal",
 			source = { kills = "elites" },
 			name = { en = "Elite Breakers", fr = "Briseurs d'élite", ru = "Сокрушители элиты", zh = "精英粉碎者" },
@@ -232,9 +242,8 @@ return {
 			source = { kills = "specials" },
 			name = { en = "Special Hunters", fr = "Traqueurs de spéciaux", ru = "Охотники на специалистов", zh = "特殊敌人猎手" },
 			desc = { en = "Kill %s specials.", fr = "Tuer %s spéciaux.", ru = "Убить %s специалистов.", zh = "击杀 %s 名特殊敌人。" },
-			-- Anneaux argent (circles silver).
 			tiers = {
-				{ target = 500,  frame = "frame_0016", texture = "fov_arcane_white_t01", size = { 114.5, 126 }, offset = { 0, -62, 0 } }, -- anneau pinceau blanc
+				{ target = 500,  frame = "frame_0016", texture = "fov_arcane_white_t01", size = { 114.5, 126 }, offset = { 0, -62, 0 } },
 				{ target = 2500, frame = "frame_0017", texture = "fov_circles_silver_t02", size = { 130, 130 }, offset = { 0, -60, 0 } },
 				{ target = 5000, frame = "frame_0034", texture = "fov_circles_silver_t03", size = { 134, 132 }, offset = { 0, -62, 0 } },
 			},
@@ -276,6 +285,64 @@ return {
 				{ target = 15, frame = "frame_0006", texture = "fov_guardian_t01", size = { 114, 146 }, offset = { 0, -72.0, 0 } },
 				{ target = 35, frame = "frame_0007", texture = "fov_guardian_t02", size = { 114, 146 }, offset = { 0, -71.5, 0 } },
 				{ target = 75, frame = "frame_0013", texture = "fov_guardian_t03", size = { 114, 150 }, offset = { 0, -72.5, 0 } },
+			},
+		},
+
+		-- ===================== ENNEMIS PRÉCIS (en test) =====================
+		{
+			-- Guerriers du Chaos (sans les Rotshields, qui ont leur propre succès).
+			id = "warriors_bane",
+			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			scope = "personal",
+			source = { breeds = { "chaos_warrior" } },
+			name = { en = "Warrior's Bane", fr = "Fléau des guerriers", ru = "Гроза воинов", zh = "勇士克星" },
+			desc = { en = "Kill %s Chaos Warriors.", fr = "Tuer %s guerriers du Chaos.", ru = "Убить %s воинов Хаоса.", zh = "击杀 %s 名混沌勇士。" },
+			tiers = {
+				{ target = 50, frame = "frame_0038", texture = "fov_warriors_bane_t01", size = { 95, 125 }, offset = { 0, -53, 0 } },
+				{ target = 100, frame = "frame_0039", texture = "fov_warriors_bane_t02", size = { 96, 129 }, offset = { 0, -53, 0 } },
+				{ target = 250, frame = "frame_0040", texture = "fov_warriors_bane_t03", size = { 103, 142.5 }, offset = { 0, -63, 0 } },
+			},
+		},
+		{
+			-- Rotshields (chaos_bulwark).
+			id = "shieldbreaker",
+			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			scope = "personal",
+			source = { breeds = { "chaos_bulwark" } },
+			name = { en = "Shieldbreaker", fr = "Brise-boucliers", ru = "Сокрушитель щитов", zh = "破盾者" },
+			desc = { en = "Kill %s Rotshields.", fr = "Tuer %s Rotshields.", ru = "Убить %s ротщитов.", zh = "击杀 %s 名腐盾卫士。" },
+			tiers = {
+				{ target = 15, frame = "frame_0041", texture = "fov_shieldbreaker_t01", size = { 86, 130 }, offset = { 0, -60.5, 0 } },
+				{ target = 30, frame = "frame_0042", texture = "fov_shieldbreaker_t02", size = { 86, 130 }, offset = { 0, -60.5, 0 } },
+				{ target = 50, frame = "frame_0043", texture = "fov_shieldbreaker_t03", size = { 89.5, 148.5 }, offset = { 0, -72, 0 } },
+			},
+		},
+		{
+			-- Vermines de choc : normales, à bouclier et de patrouille (pas les chefs).
+			id = "vermin_sweeper",
+			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			scope = "personal",
+			source = { breeds = { "skaven_storm_vermin", "skaven_storm_vermin_with_shield", "skaven_storm_vermin_commander" } },
+			name = { en = "Vermin Sweeper", fr = "Balayeur de vermine", ru = "Чистильщик паразитов", zh = "清剿鼠人" },
+			desc = { en = "Kill %s Stormvermin (shielded ones included).", fr = "Tuer %s Vermines de choc (avec bouclier compris).", ru = "Убить %s штурмкрыс (включая щитоносцев).", zh = "击杀 %s 名风暴鼠（含持盾者）。" },
+			tiers = {
+				{ target = 100, frame = "frame_0044", texture = "fov_vermin_sweeper_t01", size = { 99, 116 }, offset = { 0, -61.5, 0 } },
+				{ target = 250, frame = "frame_0045", texture = "fov_vermin_sweeper_t02", size = { 105, 132 }, offset = { 0, -63.5, 0 } },
+				{ target = 500, frame = "frame_0046", texture = "fov_vermin_sweeper_t03", size = { 105, 132 }, offset = { 0, -63.5, 0 } },
+			},
+		},
+		{
+			-- Berserkers : Sauvages du Chaos (chaos_berzerker) et Moines de la peste.
+			id = "frenzy_breaker",
+			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			scope = "personal",
+			source = { breeds = { "chaos_berzerker", "skaven_plague_monk" } },
+			name = { en = "Frenzy Breaker", fr = "Briseur de frénésie", ru = "Укротитель ярости", zh = "狂怒终结者" },
+			desc = { en = "Kill %s Savages and Plague Monks.", fr = "Tuer %s Sauvages et Moines de la peste.", ru = "Убить %s дикарей и чумных монахов.", zh = "击杀 %s 名野蛮人和瘟疫僧侣。" },
+			tiers = {
+				{ target = 100, frame = "frame_0047", texture = "fov_frenzy_breaker_t01", size = { 124, 138 }, offset = { 0, -60, 0 } },
+				{ target = 250, frame = "frame_0048", texture = "fov_frenzy_breaker_t02", size = { 126, 138 }, offset = { 0, -60, 0 } },
+				{ target = 500, frame = "frame_0049", texture = "fov_frenzy_breaker_t03", size = { 126, 138 }, offset = { 0, -60, 0 } },
 			},
 		},
 
