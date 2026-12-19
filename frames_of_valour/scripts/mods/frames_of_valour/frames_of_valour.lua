@@ -772,8 +772,10 @@ safe_difficulty = function()
 	return ok and type(difficulty) == "string" and difficulty or "unknown"
 end
 
--- Fin d'une mission de campagne : victoire si le jeu l'a déclarée, sinon défaite
--- (équipe éliminée, partie quittée, /restart...).
+
+-- Fin d'une mission de campagne. Victoire : le jeu l'a déclarée (/win compris).
+-- Défaite : écran de défaite (équipe éliminée) ou /restart. Quitter la partie
+-- ou se déconnecter ne compte PAS (fréquent en moddé pour tester quelque chose).
 local function finish_mission_stats(won)
 	if not run.stats_mission or run.stats_done then
 		return
@@ -824,138 +826,15 @@ mod.update = function(dt)
 	end
 end
 
--- ===================== SONDE DIFFICULTÉ (TEST, à retirer) =====================
--- Écrit dans le journal du jeu l'état des mods de difficulté à chaque chargement
--- de niveau, pour trouver comment détecter Onslaught / Dutch Spice / Deathwish.
--- print direct : mod:info dépend des réglages de journal de VMF (désactivés chez toi).
-local function probe_log(fmt, ...)
-	print("[frames_of_valour][probe] " .. string.format(fmt, ...))
-end
-
-local PROBE_MODS = { "Onslaught", "OnslaughtPlus", "DutchSpice", "SpicyOnslaught", "catas" }
-local PROBE_BREEDS = { "skaven_clan_rat", "chaos_warrior", "chaos_bulwark" }
-
-local function probe_str(v)
-	local t = type(v)
-	if t == "string" then return string.format("%q", v) end
-	if t == "number" or t == "boolean" or t == "nil" then return tostring(v) end
-	return "<" .. t .. ">"
-end
-
-local function probe_table(prefix, tbl, depth)
-	local keys = {}
-	for k in pairs(tbl) do keys[#keys + 1] = k end
-	table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
-	for i, k in ipairs(keys) do
-		if i > 60 then
-			probe_log("%s ... (%d clés)", prefix, #keys)
-			break
-		end
-		local v = tbl[k]
-		local t = type(v)
-		if t == "table" and depth > 0 then
-			probe_table(prefix .. "." .. tostring(k), v, depth - 1)
-		elseif t ~= "function" and t ~= "userdata" then
-			probe_log("%s.%s = %s", prefix, tostring(k), t == "table" and "<table>" or probe_str(v))
-		end
-	end
-end
-
-local PROBE_GLOBALS = {
-	"CurrentSpecialsSettings", "SpecialsSettings", "CurrentHordeSettings", "HordeSettings",
-	"PackSpawningSettings", "CurrentPacing", "PacingSettings", "RecycleSettings",
-	"CurrentConflictSettings", "CurrentBossSettings", "CurrentIntensitySettings",
-}
-local probe_timer = nil
-local probe_chat_seen = 0
-
-local function difficulty_probe(tag)
-	if not CONFIG.debug_difficulty_probe then
-		return
-	end
-	tag = tag or "chargement"
-	local ok, err = pcall(function()
-		local level = safe(function() return Managers.state.game_mode:level_key() end, "?")
-		local diff = safe(function() return Managers.state.difficulty:get_difficulty() end, "?")
-		probe_log("===== [%s] level=%s difficulty=%s =====", tag, tostring(level), tostring(diff))
-
-		for _, g in ipairs(PROBE_GLOBALS) do
-			local v = rawget(_G, g)
-			if type(v) == "table" then
-				probe_table("G." .. g, v, 1)
-			else
-				probe_log("G.%s = %s", g, probe_str(v))
-			end
-		end
-		local conflict = Managers.state and Managers.state.conflict
-		if conflict then
-			probe_table("conflict", conflict, 0)
-		end
-
-		local vmf = get_mod("VMF")
-		if vmf and vmf.mutators then
-			for _, m in ipairs(vmf.mutators) do
-				probe_log("mutator %s enabled=%s", m:get_name(), tostring(m:is_enabled()))
-			end
-		end
-
-		for _, name in ipairs(PROBE_MODS) do
-			local m = get_mod(name)
-			local ok_m, err_m = pcall(function()
-			if not m then
-				probe_log("mod %s : absent", name)
-			else
-				probe_log("mod %s : enabled=%s mutator=%s togglable=%s", name,
-					tostring(safe(function() return m:is_enabled() end, "?")),
-					tostring(safe(function() return m:get_internal_data("is_mutator") end, "?")),
-					tostring(safe(function() return m:get_internal_data("is_togglable") end, "?")))
-				probe_table("mod." .. name, m, 1)
-			end
-			end)
-			if not ok_m then
-				probe_log("mod %s : erreur %s", name, tostring(err_m))
-			end
-		end
-
-		if Breeds then
-			for _, b in ipairs(PROBE_BREEDS) do
-				local breed = Breeds[b]
-				if breed then
-					for k, v in pairs(breed) do
-						local key = tostring(k)
-						if key:find("stagger") or key:find("diff_") then
-							if type(v) == "table" then
-								probe_table("Breeds." .. b .. "." .. key, v, 0)
-							else
-								probe_log("Breeds.%s.%s = %s", b, key, probe_str(v))
-							end
-						end
-					end
-				end
-			end
-		end
-	end)
-	if not ok then
-		probe_log("erreur : %s", tostring(err))
-	end
-end
-
 -- Nouveau niveau chargé -> compteurs de mission à zéro.
 mod.on_game_state_changed = function(status, state_name)
 	apply_pending_hooks()
-
-	-- On quitte une partie (fin, abandon, /restart) : bilan de la mission.
-	if state_name == "StateIngame" then
-		finish_mission_stats(false)
-	end
 
 	if state_name == "StateIngame" and status == "enter" then
 		run = {}
 		debug_seen = {}
 		debug_header_done = false
 		load_categories()
-		difficulty_probe("chargement")
-		probe_timer = 0
 
 		if refresh_inventory then
 			refresh_inventory()
@@ -1054,6 +933,26 @@ hook_when_ready("hook", "GenericStatusExtension", "set_dead", function(func, sel
 	end
 
 	return result
+end)
+
+-- Mission perdue : game_lost répond "vrai" seulement quand la partie s'est
+-- terminée sur une défaite (écran de défaite), chez l'hôte comme chez les clients.
+-- Le jeu l'interroge aussi ailleurs (musique...) : on ne regarde que la réponse.
+hook_when_ready("hook", "GameModeManager", "game_lost", function(func, self, ...)
+	local lost = func(self, ...)
+
+	if lost and is_campaign() then
+		finish_mission_stats(false)
+	end
+
+	return lost
+end)
+
+-- /restart : relance de la mission en cours (côté hôte) = défaite.
+hook_when_ready("hook_safe", "GameModeManager", "retry_level", function()
+	if is_campaign() then
+		finish_mission_stats(false)
+	end
 end)
 
 -- Mission gagnée : le jeu appelle register_complete_level dans sa branche "victoire".
@@ -1356,35 +1255,7 @@ mod.update = function(dt)
 	return base_update(dt)
 end
 
--- SONDE (test) : relevé 20 s après l'entrée dans un niveau + copie des messages
--- du chat dans le journal (les mods de difficulté y annoncent leur (dés)activation).
-local probe_update_base = mod.update
-mod.update = function(dt)
-	if CONFIG.debug_difficulty_probe then
-		if probe_timer then
-			probe_timer = probe_timer + dt
-			if probe_timer >= 20 then
-				probe_timer = nil
-				difficulty_probe("+20s")
-			end
-		end
-		local chat = Managers.chat
-		local list = chat and chat.chat_messages
-		if type(list) == "table" then
-			if #list < probe_chat_seen then
-				probe_chat_seen = 0
-			end
-			for i = probe_chat_seen + 1, #list do
-				local m = list[i]
-				if type(m) == "table" then
-					probe_log("chat [%s] %s", tostring(m.message_sender), tostring(m.message))
-				end
-			end
-			probe_chat_seen = #list
-		end
-	end
-	return probe_update_base(dt)
-end
+
 
 -- Nom du cadre du mod à afficher pour un joueur (nil = garder le cadre du jeu).
 local function mod_frame_for_player(player)
@@ -1687,7 +1558,8 @@ local BOOK_CATEGORY = build_book_category()
 -- Onglet « Valour Stats » : une ligne par statistique (nom + valeur), sans
 -- barre ni récompense. Les ids "fovstat_..." ne sont connus que du mod.
 local STATS_LAYOUT = {
-	{ group = "combat", stats = { "melee", "ranged", "elites", "specials", "monsters", "deaths" } },
+	-- combat : affiché par paires sur la page (2 stats par ligne, libellés courts).
+	{ group = "combat", pairs = true, stats = { "melee", "ranged", "elites", "specials", "monsters", "deaths" } },
 	{ group = "missions", stats = { "diff_cataclysm_3", "diff_cataclysm", "diff_hardest" } },
 }
 local STAT_PREFIX = "fovstat_"
@@ -2049,6 +1921,20 @@ local function blue(text)
 	return string.format("{#color(%d,%d,%d)}%s{#reset()}", STATS_VALUE_COLOR[1], STATS_VALUE_COLOR[2], STATS_VALUE_COLOR[3], text)
 end
 
+-- Victoires / défaites : nombres en vert vif et rouge vif, pour trancher avec
+-- le reste de la page (la police du jeu n'a pas les symboles ✔ / ✘).
+local STATS_WON_COLOR = { 0, 120, 20 }
+local STATS_LOST_COLOR = { 180, 0, 0 }
+
+local function colored(color, text)
+	return string.format("{#color(%d,%d,%d)}%s{#reset()}", color[1], color[2], color[3], text)
+end
+
+local function won_lost_text(won, lost, rate)
+	return string.format("%s / %s (%s)",
+		colored(STATS_WON_COLOR, short_number(won)), colored(STATS_LOST_COLOR, short_number(lost)), rate)
+end
+
 -- Majuscules (lettres latines accentuées et cyrilliques comprises ; le chinois n'a pas de casse).
 local UPPER_EXTRA = {
 	["é"] = "É", ["è"] = "È", ["ê"] = "Ê", ["à"] = "À", ["â"] = "Â", ["ç"] = "Ç", ["ô"] = "Ô", ["î"] = "Î", ["û"] = "Û", ["ù"] = "Ù",
@@ -2074,7 +1960,7 @@ mod._utf8_upper = utf8_upper -- pour les tests
 local function stats_page_text()
 	local lines = {}
 	local function line(text) lines[#lines + 1] = text end
-	local function stat_line(name)
+	local function stat_value_text(name)
 		local value
 
 		if name == "playtime" then
@@ -2084,7 +1970,14 @@ local function stats_page_text()
 			value = short_number(stat_value(name))
 		end
 
-		line(mod:localize("stats_line", mod:localize("stat_name_" .. name), blue(value)))
+		return value
+	end
+	local function pair_line(a, b)
+		local function part(name)
+			return mod:localize("stats_line", mod:localize("stat_short_" .. name), blue(stat_value_text(name)))
+		end
+
+		line(b and (part(a) .. "  ·  " .. part(b)) or part(a))
 	end
 
 	for index, section in ipairs(STATS_LAYOUT) do
@@ -2096,7 +1989,13 @@ local function stats_page_text()
 		local title = mod:localize("stats_section", mod:localize("book_stats_" .. section.group))
 		line(string.format("{#size(%d);color(%d,%d,%d)}%s{#reset()}", STATS_TITLE_SIZE, STATS_TITLE_COLOR[1], STATS_TITLE_COLOR[2], STATS_TITLE_COLOR[3], utf8_upper(title)))
 
-		for _, name in ipairs(section.stats) do
+		if section.pairs then
+			for i = 1, #section.stats, 2 do
+				pair_line(section.stats[i], section.stats[i + 1])
+			end
+		end
+
+		for _, name in ipairs(section.pairs and {} or section.stats) do
 			local difficulty = name:match("^diff_(.+)$")
 
 			if difficulty then
@@ -2104,10 +2003,9 @@ local function stats_page_text()
 				local total = won + lost
 				local rate = total > 0 and (tostring(math.floor(won * 100 / total + 0.5)) .. "%") or "-"
 
-				line(mod:localize("stats_line", mod:localize("stat_name_" .. name),
-					mod:localize("stat_difficulty_desc", blue(short_number(won)), blue(short_number(lost)), rate)))
+				line(mod:localize("stats_line", mod:localize("stat_name_" .. name), won_lost_text(won, lost, rate)))
 			else
-				stat_line(name)
+				line(mod:localize("stats_line", mod:localize("stat_name_" .. name), blue(stat_value_text(name))))
 			end
 		end
 	end
@@ -2729,7 +2627,6 @@ mod.on_disabled = function()
 end
 
 mod.on_unload = function()
-	finish_mission_stats(false)
 	save_progress()
 	remove_materials()
 end

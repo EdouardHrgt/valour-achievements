@@ -38,10 +38,6 @@ return {
 	-- /valour_list_frames, /valour_debug_kills. false = seulement /valour.
 	debug_commands = true,
 
-	-- TEST : true = écrit l'état des mods de difficulté (Onslaught, Dutch Spice,
-	-- Deathwish...) dans le journal à chaque niveau chargé. false pour publier.
-	debug_difficulty_probe = true,
-
 	-- ⚠ Avant de publier : debug_unlock_all = false, debug_target_scale = 1,
 	--   debug_test_targets = false, debug_log_portraits = false et debug_commands = false.
 
@@ -391,7 +387,18 @@ return {
 	-- (ex : /valour_preview test_tank_t01). Nécessite use_custom_textures = true.
 	-- Quand un cadre te plaît, dis à quelle série l'attribuer.
 	test_frames = {
-		-- Vide en version publique. Ajouter ici les cadres à essayer avec /valour_preview.
+		-- Vide en version publique (à vider avant upload). Ajouter ici les cadres à essayer avec /valour_preview.
+		{ id = "boar", texture = "fov_boar", size = { 120.2, 145 }, offset = { 0, -63, 0 } },
+		{ id = "pig", texture = "fov_pig", size = { 123.4, 145 }, offset = { 0, -63, 0 } },
+		{ id = "rat", texture = "fov_rat", size = { 119.9, 145 }, offset = { 0, -66, 0 } },
+		{ id = "wolf", texture = "fov_wolf", size = { 121.3, 145 }, offset = { 0, -63, 0 } },
+		{ id = "desert_t01", texture = "fov_desert_t01", size = { 121.7, 142 }, offset = { 0, -56, 0 } },
+		{ id = "desert_t02", texture = "fov_desert_t02", size = { 120.9, 138 }, offset = { 0, -54, 0 } },
+		{ id = "desert_t03", texture = "fov_desert_t03", size = { 108.2, 134 }, offset = { 0, -54, 0 } },
+		{ id = "torii_t01", texture = "fov_torii_t01", size = { 168.1, 134 }, offset = { 0, -60, 0 } },
+		{ id = "torii_t02", texture = "fov_torii_t02", size = { 166.4, 129 }, offset = { 0, -58.5, 0 } },
+		{ id = "torii_t03", texture = "fov_torii_t03", size = { 160.4, 128 }, offset = { 0, -58.5, 0 } },
+		{ id = "torii_t04", texture = "fov_torii_t04", size = { 164.5, 131 }, offset = { 0, -58.5, 0 } },
 	},
 
 	-- Fichiers de matériaux (tes textures), chargés si use_custom_textures = true.

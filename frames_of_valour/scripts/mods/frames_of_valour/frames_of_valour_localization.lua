@@ -290,10 +290,10 @@ local all_texts = {
 		zh = "传奇",
 	},
 	stat_name_diff_cataclysm = {
-		en = "Cataclysm",
-		fr = "Cataclysme",
-		ru = "Катаклизм",
-		zh = "灾变",
+		en = "C1",
+		fr = "C1",
+		ru = "C1",
+		zh = "C1",
 	},
 	stat_name_diff_cataclysm_2 = {
 		en = "Cataclysm 2",
@@ -302,10 +302,10 @@ local all_texts = {
 		zh = "灾变 2",
 	},
 	stat_name_diff_cataclysm_3 = {
-		en = "Cataclysm 3",
-		fr = "Cataclysme 3",
-		ru = "Катаклизм 3",
-		zh = "灾变 3",
+		en = "C3",
+		fr = "C3",
+		ru = "C3",
+		zh = "C3",
 	},
 	stat_difficulty_desc = {
 		en = "%s won · %s lost (%s)",
@@ -324,6 +324,42 @@ local all_texts = {
 		fr = "— %s —",
 		ru = "— %s —",
 		zh = "— %s —",
+	},
+	stat_short_melee = {
+		en = "Melee",
+		fr = "Mêlée",
+		ru = "Ближний бой",
+		zh = "近战",
+	},
+	stat_short_ranged = {
+		en = "Ranged",
+		fr = "Distance",
+		ru = "Дальний бой",
+		zh = "远程",
+	},
+	stat_short_elites = {
+		en = "Elites",
+		fr = "Élites",
+		ru = "Элита",
+		zh = "精英",
+	},
+	stat_short_specials = {
+		en = "Specials",
+		fr = "Spéciaux",
+		ru = "Специалисты",
+		zh = "特殊敌人",
+	},
+	stat_short_monsters = {
+		en = "Monsters",
+		fr = "Monstres",
+		ru = "Монстры",
+		zh = "怪物",
+	},
+	stat_short_deaths = {
+		en = "Deaths",
+		fr = "Morts",
+		ru = "Смерти",
+		zh = "死亡",
 	},
 	stats_line = {
 		en = "%s: %s",
