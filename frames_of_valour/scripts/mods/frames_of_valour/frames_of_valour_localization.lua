@@ -153,6 +153,16 @@ local all_texts = {
 		ru = "Valour Achievements",
 		zh = "Valour Achievements",
 	},
+	book_onslaught = {
+		en = "Onslaught Vanquisher",
+		fr = "Onslaught Vanquisher",
+		ru = "Onslaught Vanquisher",
+		zh = "Onslaught Vanquisher",
+	},
+	map_win_command_description = {
+		en = "Test: mark a mission as won in an Onslaught difficulty.",
+		fr = "Test : marque une mission comme gagnée dans une difficulté Onslaught.",
+	},
 	book_group_personal = {
 		en = "Personal",
 		fr = "Personnels",
@@ -352,7 +362,7 @@ local all_texts = {
 	stat_short_monsters = {
 		en = "Monsters",
 		fr = "Monstres",
-		ru = "Монстры",
+		ru = "Чудовища",
 		zh = "怪物",
 	},
 	stat_short_deaths = {

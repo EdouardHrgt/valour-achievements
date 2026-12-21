@@ -1198,30 +1198,6 @@ fov_frenzy_breaker_t03_icon = {
 	}
 }
 
-fov_boar = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_boar"
-	}
-	variables = {
-	}
-}
-
-fov_boar_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_boar_icon"
-	}
-	variables = {
-	}
-}
-
 fov_pig = {
 	material_contexts = {
 		surface_material = ""
@@ -1438,27 +1414,146 @@ fov_torii_t03_icon = {
 	}
 }
 
-fov_torii_t04 = {
+fov_wyverns = {
 	material_contexts = {
 		surface_material = ""
 	}
 	shader = "gui:DIFFUSE_MAP"
 	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_torii_t04"
+		diffuse_map = "textures/frames_of_valour/fov_wyverns"
 	}
 	variables = {
 	}
 }
 
-fov_torii_t04_icon = {
+fov_wyverns_icon = {
 	material_contexts = {
 		surface_material = ""
 	}
 	shader = "gui:DIFFUSE_MAP"
 	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_torii_t04_icon"
+		diffuse_map = "textures/frames_of_valour/fov_wyverns_icon"
 	}
 	variables = {
 	}
 }
 
+fov_foret = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_foret"
+	}
+	variables = {
+	}
+}
+
+fov_foret_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_foret_icon"
+	}
+	variables = {
+	}
+}
+
+fov_glace = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_glace"
+	}
+	variables = {
+	}
+}
+
+fov_glace_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_glace_icon"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t01 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t01"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t01_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t01_icon"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t02 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t02"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t02_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t02_icon"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t03 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t03"
+	}
+	variables = {
+	}
+}
+
+fov_crow_t03_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_crow_t03_icon"
+	}
+	variables = {
+	}
+}

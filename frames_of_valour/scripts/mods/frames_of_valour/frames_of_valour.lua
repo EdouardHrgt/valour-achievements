@@ -359,14 +359,17 @@ end
 local run = {}
 
 -- Valeur actuelle d'une série (cumul perso ou total d'équipe de la mission).
--- Nombre de paliers obtenus hors succès final (progression de « Hall of Valour »).
-local function count_other_unlocked()
+-- Nombre de paliers obtenus comptant pour un succès final :
+-- « Hall of Valour » = tous hors Onslaught, « Unbroken » = ceux des séries Onslaught.
+local function count_other_unlocked(meta_series)
+	local onslaught = meta_series and meta_series.source.meta == "onslaught"
 	local count = 0
 
 	for tier_id in pairs(progress.unlocked) do
 		local tier = TIER_BY_ID[tier_id]
+		local key = tier and tier.series.key
 
-		if tier and tier.series.key ~= "meta" then
+		if key and key ~= "meta" and ((key == "maps") == onslaught) then
 			count = count + 1
 		end
 	end
@@ -376,7 +379,7 @@ end
 
 local function series_value(series)
 	if series.key == "meta" then
-		return count_other_unlocked()
+		return count_other_unlocked(series)
 	end
 
 	if series.scope == "team_run" then
@@ -428,9 +431,40 @@ local function unlock(tier)
 	end
 end
 
+-- Succès Onslaught : une carte gagnée dans une difficulté = progress.values["map:<difficulté>:<carte>"] = 1.
+local VARIANT_RANK = { ons = 1, onsplus = 2, onssquared = 3 }
+
+local function map_won(variant, level)
+	return progress.values["map:" .. variant .. ":" .. level] == 1
+end
+
+local function maps_done(series, variant)
+	local done = 0
+
+	for _, level in ipairs(series.source.maps) do
+		if map_won(variant, level) then
+			done = done + 1
+		end
+	end
+
+	return done
+end
+
 -- Vérifie les paliers d'une série.
 -- `at_victory` = true quand on est appelé en fin de mission gagnée.
 local function check_series(series, at_victory)
+	if series.key == "maps" then
+		for _, tier_id in ipairs(series.tier_ids) do
+			local tier = TIER_BY_ID[tier_id]
+
+			if not progress.unlocked[tier_id] and maps_done(series, tier.variant) >= #series.source.maps then
+				unlock(tier)
+			end
+		end
+
+		return
+	end
+
 	-- "au plus" n'a de sens qu'en fin de mission : on ne vérifie qu'à la victoire.
 	if (series.require_victory or series.at_most) and not at_victory then
 		return
@@ -461,6 +495,32 @@ check_meta = function()
 		check_series(series)
 	end
 end
+
+-- Carte gagnée dans une difficulté Onslaught : valide aussi les difficultés plus basses.
+local function record_map_win(level, variant)
+	local rank = VARIANT_RANK[variant]
+
+	if not rank or not level then
+		return false
+	end
+
+	for other, other_rank in pairs(VARIANT_RANK) do
+		if other_rank <= rank then
+			progress.values["map:" .. other .. ":" .. level] = 1
+		end
+	end
+
+	for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
+		check_series(series)
+	end
+
+	save_progress()
+
+	return true
+end
+
+mod._record_map_win = record_map_win -- pour les tests
+mod._maps_done = maps_done
 
 -- Ajoute `amount` à une statistique suivie.
 -- `is_local` = la stat concerne le joueur local (pour les séries personnelles).
@@ -786,7 +846,109 @@ local function finish_mission_stats(won)
 	save_progress()
 end
 
+-- =====================================================================
+-- Succès Onslaught : détection de la difficulté et des vraies victoires
+-- =====================================================================
+-- Onslaught et Onslaught Plus ajoutent leur marque au nom de la partie
+-- ("||Onslaught|| Bobely") quelques secondes, au lancement depuis le Keep :
+-- on la surveille au Keep et on la retient pour la mission.
+-- Onslaught² : pas encore détecté (aucune marque trouvée).
+local ONS = CONFIG.onslaught or {}
+local ons_seen_tag = nil
+local ons_watch_timer = 0
+
+local function lobby_name()
+	local ok, name = pcall(function()
+		return Managers.state.network:lobby():lobby_data("unique_server_name")
+	end)
+
+	return ok and type(name) == "string" and name or ""
+end
+
+local function current_level_key()
+	local ok, key = pcall(function()
+		return Managers.state.game_mode:level_key()
+	end)
+
+	return ok and key or nil
+end
+
+local function lobby_ons_tag(name)
+	if name:find("||OnslaughtPlus||", 1, true) then
+		return "onsplus"
+	elseif name:find("||Onslaught||", 1, true) then
+		return "ons"
+	end
+
+	return nil
+end
+
+local function watch_ons_tag(dt)
+	ons_watch_timer = ons_watch_timer + dt
+
+	if ons_watch_timer < 0.2 then
+		return
+	end
+
+	ons_watch_timer = 0
+
+	if current_level_key() == "inn_level" then
+		local tag = lobby_ons_tag(lobby_name())
+
+		if tag then
+			ons_seen_tag = tag
+		end
+	end
+end
+
+local function is_server()
+	local ok, server = pcall(function()
+		return Managers.player.is_server
+	end)
+
+	return ok and server == true
+end
+
+-- Client : la fin de mission se décide chez l'hôte. Vraie fin = une zone de fin activée.
+local function end_zone_active()
+	local ok, active = pcall(function()
+		for _, ext in pairs(Managers.state.entity:get_entities("EndZoneExtension")) do
+			if ext._activated then
+				return true
+			end
+		end
+
+		return false
+	end)
+
+	return ok and active
+end
+
+-- Victoire de campagne : compte pour les succès Onslaught si tout est réuni.
+local function ons_victory()
+	local variant = run.ons_variant
+
+	if not variant then
+		return
+	end
+
+	local legit = run.legit_end
+
+	if not is_server() then
+		legit = end_zone_active()
+	end
+
+	local minutes = (run.run_time or 0) / 60
+	local kills = run["kills:total"] or 0
+
+	if legit and minutes >= (ONS.min_minutes or 9) and kills >= (ONS.min_team_kills or 600) then
+		record_map_win(current_level_key(), variant)
+	end
+end
+
 mod.update = function(dt)
+	watch_ons_tag(dt)
+
 	if #pending_hooks > 0 then
 		time_since_hook_retry = time_since_hook_retry + dt
 
@@ -808,6 +970,10 @@ mod.update = function(dt)
 	if not run.stats_mission then
 		run.stats_mission = true
 		run.difficulty = safe_difficulty()
+
+		if run.difficulty == "cataclysm_3" then
+			run.ons_variant = ons_seen_tag
+		end
 	end
 
 	for _, series in ipairs(PLAYTIME_SERIES) do
@@ -832,6 +998,10 @@ mod.on_game_state_changed = function(status, state_name)
 
 	if state_name == "StateIngame" and status == "enter" then
 		run = {}
+
+		if current_level_key() == "inn_level" then
+			ons_seen_tag = nil -- retour au Keep : on attend le prochain lancement
+		end
 		debug_seen = {}
 		debug_header_done = false
 		load_categories()
@@ -872,8 +1042,13 @@ end
 -- hook_safe = notre fonction est appelée APRÈS l'originale, sans pouvoir la casser.
 -- Les noms entre guillemets permettent à VMF d'appliquer le hook même si la
 -- classe n'est pas encore chargée au démarrage.
+local probe_on_stat, probe_on_victory -- SONDE (test), définies plus bas
+
 hook_when_ready("hook_safe", "StatisticsDatabase", "increment_stat", function(self, stats_id, stat_name, sub_name)
 	on_stat(stats_id, stat_name, sub_name, 1)
+	if probe_on_stat then
+		probe_on_stat(stats_id, stat_name, sub_name)
+	end
 end)
 
 hook_when_ready("hook_safe", "StatisticsDatabase", "modify_stat_by_amount", function(self, stats_id, stat_name, ...)
@@ -957,11 +1132,16 @@ end)
 
 -- Mission gagnée : le jeu appelle register_complete_level dans sa branche "victoire".
 hook_when_ready("hook_safe", "StatisticsUtil", "register_complete_level", function()
+	if probe_on_victory then
+		probe_on_victory()
+	end
+
 	if not is_campaign() then
 		return
 	end
 
 	finish_mission_stats(true)
+	ons_victory()
 
 	for _, series in ipairs(SERIES) do
 		if series.scope == "team_run" then
@@ -1255,6 +1435,195 @@ mod.update = function(dt)
 	return base_update(dt)
 end
 
+-- ===================== SONDE (TEST, à retirer) =====================
+-- Objectif : valider des victoires "réelles" (pas /win) en C3 Onslaught /
+-- Onslaught Plus, chez l'hôte et chez les clients. Écrit seulement dans le log.
+local function probe_log(fmt, ...)
+	print("[frames_of_valour][probe] " .. string.format(fmt, ...))
+end
+
+local probe_tag = nil      -- marque Onslaught vue au Keep
+local probe_last_name = nil
+local probe_timer = 0
+local probe_mission_time = 0   -- secondes passées dans le niveau
+local probe_my_kills = 0
+local probe_team_kills = 0
+
+local function probe_local_stats_id()
+	local ok, id = pcall(function()
+		return Managers.player:local_player():stats_id()
+	end)
+
+	return ok and id or nil
+end
+
+local probe_breeds_seen = {}
+
+probe_on_stat = function(stats_id, stat_name, sub_name)
+	if CONFIG.debug_difficulty_probe and stat_name == "kills_per_breed" then
+		-- Chaque type d'ennemi tué, une fois par mission (cherche l'élite propre à Onslaught²).
+		if sub_name and not probe_breeds_seen[sub_name] then
+			probe_breeds_seen[sub_name] = true
+			probe_log("ennemi tué (1re fois) : %s", tostring(sub_name))
+		end
+		probe_team_kills = probe_team_kills + 1
+		if stats_id == probe_local_stats_id() then
+			probe_my_kills = probe_my_kills + 1
+		end
+	end
+end
+
+local function probe_lobby_name()
+	local ok, name = pcall(function()
+		return Managers.state.network:lobby():lobby_data("unique_server_name")
+	end)
+
+	return ok and type(name) == "string" and name or ""
+end
+
+local function probe_level_key()
+	local ok, key = pcall(function()
+		return Managers.state.game_mode:level_key()
+	end)
+
+	return ok and key or "?"
+end
+
+local function probe_is_server()
+	local ok, server = pcall(function()
+		return Managers.player.is_server
+	end)
+
+	return ok and server
+end
+
+local function probe_end_zones()
+	local ok, res = pcall(function()
+		local list = {}
+		for unit, ext in pairs(Managers.state.entity:get_entities("EndZoneExtension")) do
+			local left = ext.end_time_left and ext:end_time_left() or "?"
+			local total = ext.end_time and ext:end_time() or "?"
+			list[#list + 1] = string.format("activated=%s left=%s/%s", tostring(ext._activated), tostring(left), tostring(total))
+		end
+		return #list > 0 and table.concat(list, " | ") or "aucune"
+	end)
+
+	return ok and res or ("erreur " .. tostring(res))
+end
+
+local probe_update_base = mod.update
+mod.update = function(dt)
+	if CONFIG.debug_difficulty_probe then
+		probe_mission_time = probe_mission_time + dt
+		probe_timer = probe_timer + dt
+		if probe_timer >= 0.2 then
+			probe_timer = 0
+			local name = probe_lobby_name()
+			if name ~= probe_last_name then
+				probe_log("nom de partie = %q (niveau %s, serveur=%s)", name, probe_level_key(), tostring(probe_is_server()))
+				probe_last_name = name
+			end
+			if name:find("||OnslaughtPlus||", 1, true) then
+				probe_tag = "onsplus"
+			elseif name:find("||Onslaught||", 1, true) then
+				probe_tag = probe_tag or "ons"
+			end
+		end
+	end
+	return probe_update_base(dt)
+end
+
+local probe_state_base = mod.on_game_state_changed
+mod.on_game_state_changed = function(status, state_name)
+	if CONFIG.debug_difficulty_probe and status == "enter" and state_name == "StateIngame" then
+		local level = probe_level_key()
+		probe_log("===== entrée niveau %s, difficulté %s, marque retenue=%s, serveur=%s", level,
+			tostring(safe_difficulty()), tostring(probe_tag), tostring(probe_is_server()))
+		if level == "inn_level" then
+			probe_tag = nil
+		end
+		probe_mission_time = 0
+		probe_my_kills = 0
+		probe_team_kills = 0
+		probe_breeds_seen = {}
+		-- Tout ce qui parle de « squared » / « champion » dans le jeu (variables globales, types d'ennemis).
+		for k, v in pairs(_G) do
+			if type(k) == "string" and (k:lower():find("squared", 1, true) or k:lower():find("onslaught", 1, true)) then
+				probe_log("_G.%s (%s)", k, type(v))
+			end
+		end
+		if rawget(_G, "Breeds") then
+			for name in pairs(Breeds) do
+				if type(name) == "string" and (name:find("champion", 1, true) or name:find("_op_", 1, true)) then
+					probe_log("ennemi déclaré : %s", name)
+				end
+			end
+		end
+		local op = get_mod("OnslaughtPlus")
+		if op then
+			local keys = {}
+			for k in pairs(op) do keys[#keys + 1] = k end
+			table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+			for _, k in ipairs(keys) do
+				local v = op[k]
+				local t = type(v)
+				if t == "boolean" or t == "number" or t == "string" then
+					probe_log("OnslaughtPlus.%s = %s", tostring(k), tostring(v))
+				elseif t == "table" then
+					local n = 0
+					for _ in pairs(v) do n = n + 1 end
+					probe_log("OnslaughtPlus.%s = <table %d>", tostring(k), n)
+				elseif t == "function" and tostring(k):lower():find("squ", 1, true) then
+					probe_log("OnslaughtPlus.%s = <fonction>", tostring(k))
+				end
+			end
+			for _, setting in ipairs({ "squared", "onslaught_squared", "mode", "enabled" }) do
+				local ok, val = pcall(function() return op:get(setting) end)
+				if ok and val ~= nil then
+					probe_log("OnslaughtPlus:get(%q) = %s", setting, tostring(val))
+				end
+			end
+		end
+	end
+	if probe_state_base then
+		return probe_state_base(status, state_name)
+	end
+end
+
+-- Hôte : d'où vient la fin de mission ? Zone de fin ou script du niveau = vraie
+-- victoire ; autre chose (ex : /win du mod GoToLevel) = ne compte pas.
+-- ATTENTION : ce hook sert aux succès Onslaught, il RESTE quand on retire la sonde
+-- (seul le bloc « if CONFIG.debug_difficulty_probe » est à retirer).
+hook_when_ready("hook_safe", "GameModeManager", "complete_level", function()
+	local dbg = rawget(_G, "debug")
+	local trace = dbg and dbg.traceback and dbg.traceback("", 2) or ""
+
+	if trace:find("end_zone_extension", 1, true) or trace:find("flow_callbacks", 1, true) then
+		run.legit_end = true
+	end
+
+	if CONFIG.debug_difficulty_probe then
+		local origins = {}
+		for path in trace:gmatch("([%w_/%.%-]+%.lua)") do
+			if not origins[path] then
+				origins[#origins + 1] = path
+				origins[path] = true
+			end
+		end
+		probe_log("complete_level appelé, origine : %s", table.concat(origins, " < "))
+	end
+end)
+
+-- Tous : victoire déclarée par le jeu
+probe_on_victory = function()
+	if not CONFIG.debug_difficulty_probe then
+		return
+	end
+	probe_log("VICTOIRE niveau %s, difficulté %s, marque=%s, serveur=%s, durée=%dmin%02ds, kills moi=%d équipe=%d, zones de fin : %s",
+		probe_level_key(), tostring(safe_difficulty()), tostring(probe_tag), tostring(probe_is_server()),
+		math.floor(probe_mission_time / 60), math.floor(probe_mission_time % 60), probe_my_kills, probe_team_kills, probe_end_zones())
+end
+
 
 
 -- Nom du cadre du mod à afficher pour un joueur (nil = garder le cadre du jeu).
@@ -1450,6 +1819,7 @@ end)
 -- Nos succès sont marqués « réclamés » : aucun bouton de récompense ne s'active.
 
 local BOOK_CATEGORY_KEY = "fov_book_category"
+local BOOK_ONS_CATEGORY_KEY = "fov_book_onslaught"
 local BOOK_SERIES_PREFIX = "fov_book_series_"
 local BOOK_MAX_SUBCATEGORIES = 11 -- limite d'affichage d'un onglet du livre
 
@@ -1457,6 +1827,10 @@ local BOOK_MAX_SUBCATEGORIES = 11 -- limite d'affichage d'un onglet du livre
 local function book_text(text_id)
 	if text_id == BOOK_CATEGORY_KEY then
 		return mod:localize("book_category")
+	end
+
+	if text_id == BOOK_ONS_CATEGORY_KEY then
+		return mod:localize("book_onslaught")
 	end
 
 	-- Nom / description de nos objets d'inventaire : ceux du palier atteint.
@@ -1509,11 +1883,18 @@ end)
 
 -- Notre catégorie : une sous-catégorie par série, ou par groupe (book_group dans la config :
 -- plusieurs séries partagent alors une sous-catégorie). Trop de groupes -> un par type.
-local function build_book_category()
+local function build_book_category(category_key, book_category)
 	local subcategories = {}
 	local groups, group_order = {}, {}
+	local all_series = {}
 
 	for _, series in ipairs(SERIES) do
+		if series.book_category == book_category then
+			all_series[#all_series + 1] = series
+		end
+	end
+
+	for _, series in ipairs(all_series) do
 		local key = series.book_group or series.id
 
 		if not groups[key] then
@@ -1538,7 +1919,7 @@ local function build_book_category()
 		for _, scope in ipairs({ "personal", "team_run" }) do
 			local entries = {}
 
-			for _, series in ipairs(SERIES) do
+			for _, series in ipairs(all_series) do
 				if series.scope == scope then
 					for _, tier_id in ipairs(series.tier_ids) do
 						entries[#entries + 1] = tier_id
@@ -1550,10 +1931,12 @@ local function build_book_category()
 		end
 	end
 
-	return { name = BOOK_CATEGORY_KEY, type = "achievements", present_progression = false, categories = subcategories }
+	return { name = category_key, type = "achievements", present_progression = false, categories = subcategories }
 end
 
-local BOOK_CATEGORY = build_book_category()
+local BOOK_CATEGORY = build_book_category(BOOK_CATEGORY_KEY, nil)
+-- Onglet des succès Onslaught (Acte I, II, III et les cartes maudites).
+local BOOK_ONS_CATEGORY = build_book_category(BOOK_ONS_CATEGORY_KEY, "onslaught")
 
 -- Onglet « Valour Stats » : une ligne par statistique (nom + valeur), sans
 -- barre ni récompense. Les ids "fovstat_..." ne sont connus que du mod.
@@ -1601,6 +1984,10 @@ hook_when_ready("hook", "HeroViewStateAchievements", "_get_layout", function(fun
 	if not extended then
 		extended = setmetatable({ categories = { BOOK_CATEGORY } }, { __index = layout })
 
+		if #BOOK_ONS_CATEGORY.categories > 0 then
+			extended.categories[2] = BOOK_ONS_CATEGORY
+		end
+
 		for _, category in ipairs(layout.categories) do
 			extended.categories[#extended.categories + 1] = category
 		end
@@ -1647,13 +2034,38 @@ end
 -- Les données d'un de nos paliers, au format attendu par le livre.
 local book_reward -- définie plus bas (section objets d'inventaire)
 
+-- Nom traduit d'une mission ("military" -> "Righteous Stand").
+local function level_display_name(level)
+	local ok, text = pcall(function()
+		local settings = LevelSettings[level]
+		return Localize(settings and settings.display_name or ("level_name_" .. level))
+	end)
+
+	return ok and type(text) == "string" and text or level
+end
+
 local function book_entry_data(tier)
 	local series = tier.series
 	local completed = is_unlocked(tier.id)
 	local description = mod:localize("ach_desc_" .. tier.id)
 	local progress_bar
+	local requirements
 
-	if completed then
+	if series.key == "maps" then
+		-- Liste des missions, cochées quand elles sont gagnées dans cette difficulté.
+		requirements = {}
+
+		for _, level in ipairs(series.source.maps) do
+			requirements[#requirements + 1] = {
+				name = level_display_name(level),
+				completed = map_won(tier.variant, level),
+			}
+		end
+
+		if not completed then
+			progress_bar = { maps_done(series, tier.variant), #series.source.maps }
+		end
+	elseif completed then
 		-- Pas de date d'obtention affichée (choix de design).
 	elseif series.scope == "personal" then
 		-- Barre de progression (les succès d'équipe se jouent en une mission : pas de barre).
@@ -1677,6 +2089,7 @@ local function book_entry_data(tier)
 		completed = completed,
 		claimed = completed and progress.claimed[tier.id] == true, -- à réclamer d'un clic, comme les officiels
 		progress = progress_bar,
+		requirements = requirements,
 		reward = book_reward and book_reward(tier) or nil,
 	}
 end
@@ -2603,6 +3016,63 @@ if CONFIG.debug_test_targets then
 end
 
 -- /valour_debug_kills : active / désactive le diagnostic des kills (journal console_logs).
+-- Test des succès Onslaught : /valour_map_win <mission> <ons|onsplus|onssquared>
+-- coche une mission comme gagnée (ex : /valour_map_win military onsplus).
+-- Sans argument : liste des missions. "/valour_map_win reset" efface tout.
+if CONFIG.debug_commands then
+	mod:command("valour_map_win", mod:localize("map_win_command_description"), function(level, variant)
+		if level == "reset" then
+			for key in pairs(progress.values) do
+				if key:sub(1, 4) == "map:" then
+					progress.values[key] = nil
+				end
+			end
+
+			for _, series in ipairs(SERIES) do
+				if series.book_category == "onslaught" then
+					for _, tier_id in ipairs(series.tier_ids) do
+						progress.unlocked[tier_id] = nil
+						progress.unlocked_at[tier_id] = nil
+						progress.claimed[tier_id] = nil
+					end
+				end
+			end
+
+			save_progress()
+			refresh_inventory()
+			mod:echo("Onslaught : progression effacée.")
+			return
+		end
+
+		local known = false
+
+		for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
+			for _, map in ipairs(series.source.maps) do
+				if map == level then
+					known = true
+				end
+			end
+		end
+
+		if not known or not VARIANT_RANK[variant or "ons"] then
+			local names = {}
+
+			for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
+				for _, map in ipairs(series.source.maps) do
+					names[#names + 1] = map
+				end
+			end
+
+			mod:echo("Usage : /valour_map_win <mission> <ons|onsplus|onssquared>")
+			mod:echo("Missions : %s", table.concat(names, ", "))
+			return
+		end
+
+		record_map_win(level, variant or "ons")
+		mod:echo("%s : %s gagnée.", level_display_name(level), variant or "ons")
+	end)
+end
+
 -- Sert à vérifier les noms internes des seigneurs pour « Tueur de seigneurs ».
 if CONFIG.debug_commands then
 	mod:command("valour_debug_kills", mod:localize("debug_kills_command_description"), function()

@@ -38,6 +38,10 @@ return {
 	-- /valour_list_frames, /valour_debug_kills. false = seulement /valour.
 	debug_commands = true,
 
+	-- TEST : true = écrit dans le log la détection Onslaught / Onslaught Plus et
+	-- l'origine des victoires (vraie fin ou /win). false pour publier.
+	debug_difficulty_probe = true,
+
 	-- ⚠ Avant de publier : debug_unlock_all = false, debug_target_scale = 1,
 	--   debug_test_targets = false, debug_log_portraits = false et debug_commands = false.
 
@@ -223,7 +227,7 @@ return {
 			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
 			scope = "personal",
 			source = { kills = "elites" },
-			name = { en = "Elite Breakers", fr = "Briseurs d'élite", ru = "Сокрушители элиты", zh = "精英粉碎者" },
+			name = { en = "Elite Breaker", fr = "Briseur d'élite", ru = "Сокрушитель элиты", zh = "精英粉碎者" },
 			desc = { en = "Kill %s elites.", fr = "Tuer %s élites.", ru = "Убить %s элитных врагов.", zh = "击杀 %s 名精英敌人。" },
 			-- Anneaux arcaniques verts (t1 pinceau, t2 et t3 runiques).
 			tiers = {
@@ -236,7 +240,7 @@ return {
 			id = "special_hunters",
 			scope = "personal",
 			source = { kills = "specials" },
-			name = { en = "Special Hunters", fr = "Traqueurs de spéciaux", ru = "Охотники на специалистов", zh = "特殊敌人猎手" },
+			name = { en = "Special Hunter", fr = "Traqueur de spéciaux", ru = "Охотник на специалистов", zh = "特殊敌人猎手" },
 			desc = { en = "Kill %s specials.", fr = "Tuer %s spéciaux.", ru = "Убить %s специалистов.", zh = "击杀 %s 名特殊敌人。" },
 			tiers = {
 				{ target = 500,  frame = "frame_0016", texture = "fov_arcane_white_t01", size = { 114.5, 126 }, offset = { 0, -62, 0 } },
@@ -248,7 +252,7 @@ return {
 			id = "monster_slayers",
 			scope = "personal",
 			source = { kills = "monsters" },
-			name = { en = "Monster Slayers", fr = "Tueurs de monstres", ru = "Истребители чудовищ", zh = "怪物杀手" },
+			name = { en = "Monster Slayer", fr = "Tueur de monstres", ru = "Истребитель чудовищ", zh = "怪物杀手" },
 			desc = { en = "Kill %s monsters (killing blow).", fr = "Tuer %s monstres (coup fatal).", ru = "Убить %s чудовищ (добивающий удар).", zh = "对 %s 只怪物造成致命一击。" },
 			-- Anneaux arcaniques bleus (t1 pinceau, t2 et t3 runiques).
 			tiers = {
@@ -320,7 +324,7 @@ return {
 			scope = "personal",
 			source = { breeds = { "skaven_storm_vermin", "skaven_storm_vermin_with_shield", "skaven_storm_vermin_commander" } },
 			name = { en = "Vermin Sweeper", fr = "Balayeur de vermine", ru = "Чистильщик паразитов", zh = "清剿鼠人" },
-			desc = { en = "Kill %s Stormvermin (shielded ones included).", fr = "Tuer %s Vermines de choc (avec bouclier compris).", ru = "Убить %s штурмкрыс (включая щитоносцев).", zh = "击杀 %s 名风暴鼠（含持盾者）。" },
+			desc = { en = "Kill %s Stormvermin (shielded ones included).", fr = "Tuer %s Vermines de choc (avec bouclier compris).", ru = "Убить %s штормокрысов (включая щитоносцев).", zh = "击杀 %s 名风暴鼠（含持盾者）。" },
 			tiers = {
 				{ target = 100, frame = "frame_0044", texture = "fov_vermin_sweeper_t01", size = { 99, 116 }, offset = { 0, -61.5, 0 } },
 				{ target = 250, frame = "frame_0045", texture = "fov_vermin_sweeper_t02", size = { 105, 132 }, offset = { 0, -63.5, 0 } },
@@ -382,23 +386,123 @@ return {
 		},
 	},
 
+	-- ===================== ONSLAUGHT (TEST) =====================
+	-- Catégorie à part dans le livre. Un palier par difficulté : C3 Onslaught (t1),
+	-- C3 Onslaught+ (t2), C3 Onslaught² (t3). Une victoire en difficulté plus haute
+	-- valide aussi les plus basses. Cadres = PROVISOIRES (cadres à l'essai réutilisés).
+	-- Une victoire compte seulement si : vraie fin de mission (pas /win), au moins
+	-- min_team_kills ennemis tués par l'équipe et min_minutes minutes de mission.
+	onslaught = { min_team_kills = 600, min_minutes = 9 },
+
+	onslaught_series = {
+		{
+			id = "ons_act_1",
+			scope = "personal",
+			source = { maps = { "military", "catacombs", "mines", "ground_zero" } },
+			name = { en = "Act I", fr = "Acte I", ru = "Акт I", zh = "第一幕" },
+			desc = {
+				en = "Win every Act I mission in %s.",
+				fr = "Gagner toutes les missions de l'Acte I en %s.",
+				ru = "Выиграть все миссии (Акт I) в режиме %s.",
+				zh = "在 %s 下赢得第一幕的所有任务。",
+			},
+			tiers = {
+				{ variant = "ons", frame = "frame_0050", texture = "fov_desert_t01", size = { 110.3, 142 }, offset = { 0, -56.25, 0 } },
+				{ variant = "onsplus", frame = "frame_0051", texture = "fov_desert_t02", size = { 112.3, 142 }, offset = { 0, -56.5, 0 } },
+				{ variant = "onssquared", frame = "frame_0052", texture = "fov_desert_t03", size = { 111.4, 138 }, offset = { 0, -59.25, 0 } },
+			},
+		},
+		{
+			id = "ons_act_2",
+			scope = "personal",
+			source = { maps = { "elven_ruins", "bell", "fort", "skaven_stronghold" } },
+			name = { en = "Act II", fr = "Acte II", ru = "Акт II", zh = "第二幕" },
+			desc = {
+				en = "Win every Act II mission in %s.",
+				fr = "Gagner toutes les missions de l'Acte II en %s.",
+				ru = "Выиграть все миссии (Акт II) в режиме %s.",
+				zh = "在 %s 下赢得第二幕的所有任务。",
+			},
+			tiers = {
+				{ variant = "ons", frame = "frame_0053", texture = "fov_torii_t01", size = { 124.1, 130 }, offset = { 0, -59.5, 0 } },
+				{ variant = "onsplus", frame = "frame_0054", texture = "fov_torii_t02", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
+				{ variant = "onssquared", frame = "frame_0055", texture = "fov_torii_t03", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
+			},
+		},
+		{
+			id = "ons_act_3",
+			scope = "personal",
+			source = { maps = { "farmlands", "ussingen", "nurgle", "warcamp" } },
+			name = { en = "Act III", fr = "Acte III", ru = "Акт III", zh = "第三幕" },
+			desc = {
+				en = "Win every Act III mission in %s.",
+				fr = "Gagner toutes les missions de l'Acte III en %s.",
+				ru = "Выиграть все миссии (Акт III) в режиме %s.",
+				zh = "在 %s 下赢得第三幕的所有任务。",
+			},
+			tiers = {
+				{ variant = "ons", frame = "frame_0056", texture = "fov_crow_t01", size = { 109.7, 118 }, offset = { 0, -55.5, 0 } },
+				{ variant = "onsplus", frame = "frame_0057", texture = "fov_crow_t02", size = { 109.7, 113 }, offset = { 0, -52.5, 0 } },
+				{ variant = "onssquared", frame = "frame_0058", texture = "fov_crow_t03", size = { 114.4, 117 }, offset = { 0, -58.25, 0 } },
+			},
+		},
+		{
+			-- Les cartes que personne n'aime jouer (pour l'instant : Skittergate).
+			id = "ons_cursed",
+			scope = "personal",
+			-- Un seul palier : n'importe quelle difficulté Onslaught compte
+			-- (une victoire en Ons+ ou Ons² coche aussi Ons).
+			source = { maps = { "skittergate" } },
+			name = { en = "Nobody Asked For This", fr = "Personne n'a demandé ça", ru = "Никто об этом не просил", zh = "没人想打的图" },
+			desc = {
+				en = "Win every one of these dreaded missions in C3 Onslaught, Onslaught+ or Onslaught².",
+				fr = "Gagner toutes ces missions redoutées en C3 Onslaught, Onslaught+ ou Onslaught².",
+				ru = "Выиграть все эти ненавистные миссии в режиме C3 Onslaught, Onslaught+ или Onslaught².",
+				zh = "在 C3 Onslaught、Onslaught+ 或 Onslaught² 下赢得所有这些令人头疼的任务。",
+			},
+			tiers = {
+				{ variant = "ons", frame = "frame_0059", texture = "fov_rat", size = { 119.9, 145 }, offset = { 0, -66, 0 } },
+			},
+		},
+		{
+			-- Succès final de l'onglet Onslaught Vanquisher : tous ses autres paliers.
+			id = "ons_unbroken",
+			scope = "personal",
+			source = { meta = "onslaught" },
+			name = { en = "Unbroken", fr = "Inébranlable", ru = "Несломленный", zh = "不屈者" },
+			desc = {
+				en = "Complete every other Onslaught Vanquisher achievement (%s tiers).",
+				fr = "Compléter tous les autres succès Onslaught Vanquisher (%s paliers).",
+				ru = "Выполнить все остальные достижения Onslaught Vanquisher (ступеней: %s).",
+				zh = "完成所有其他 Onslaught Vanquisher 成就（共 %s 个等级）。",
+			},
+			tiers = {
+				{ target = 0, frame = "frame_0060", texture = "fov_wyverns", size = { 116.6, 113 }, offset = { 0, -55.25, 0 } },
+			},
+		},
+	},
+
 	-- ===================== CADRES À L'ESSAI =====================
 	-- Pas liés à un succès : visibles seulement avec /valour_preview test_<id>
 	-- (ex : /valour_preview test_tank_t01). Nécessite use_custom_textures = true.
 	-- Quand un cadre te plaît, dis à quelle série l'attribuer.
 	test_frames = {
 		-- Vide en version publique (à vider avant upload). Ajouter ici les cadres à essayer avec /valour_preview.
-		{ id = "boar", texture = "fov_boar", size = { 120.2, 145 }, offset = { 0, -63, 0 } },
 		{ id = "pig", texture = "fov_pig", size = { 123.4, 145 }, offset = { 0, -63, 0 } },
 		{ id = "rat", texture = "fov_rat", size = { 119.9, 145 }, offset = { 0, -66, 0 } },
 		{ id = "wolf", texture = "fov_wolf", size = { 121.3, 145 }, offset = { 0, -63, 0 } },
-		{ id = "desert_t01", texture = "fov_desert_t01", size = { 121.7, 142 }, offset = { 0, -56, 0 } },
-		{ id = "desert_t02", texture = "fov_desert_t02", size = { 120.9, 138 }, offset = { 0, -54, 0 } },
-		{ id = "desert_t03", texture = "fov_desert_t03", size = { 108.2, 134 }, offset = { 0, -54, 0 } },
-		{ id = "torii_t01", texture = "fov_torii_t01", size = { 168.1, 134 }, offset = { 0, -60, 0 } },
-		{ id = "torii_t02", texture = "fov_torii_t02", size = { 166.4, 129 }, offset = { 0, -58.5, 0 } },
-		{ id = "torii_t03", texture = "fov_torii_t03", size = { 160.4, 128 }, offset = { 0, -58.5, 0 } },
-		{ id = "torii_t04", texture = "fov_torii_t04", size = { 164.5, 131 }, offset = { 0, -58.5, 0 } },
+		{ id = "desert_t01", texture = "fov_desert_t01", size = { 110.3, 142 }, offset = { 0, -56.25, 0 } },
+		{ id = "desert_t02", texture = "fov_desert_t02", size = { 112.3, 142 }, offset = { 0, -56.5, 0 } },
+		{ id = "desert_t03", texture = "fov_desert_t03", size = { 111.4, 138 }, offset = { 0, -59.25, 0 } },
+		{ id = "torii_t01", texture = "fov_torii_t01", size = { 124.1, 130 }, offset = { 0, -59.5, 0 } },
+		{ id = "torii_t02", texture = "fov_torii_t02", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
+		{ id = "torii_t03", texture = "fov_torii_t03", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
+		{ id = "wyverns", texture = "fov_wyverns", size = { 116.6, 113 }, offset = { 0, -55.25, 0 } },
+		{ id = "foret", texture = "fov_foret", size = { 119, 113.2 }, offset = { 0, -55.7, 0 } },
+		{ id = "glace", texture = "fov_glace", size = { 116.5, 118 }, offset = { 0, -60.5, 0 } },
+		{ id = "crow_t01", texture = "fov_crow_t01", size = { 109.7, 118 }, offset = { 0, -55.5, 0 } },
+		{ id = "crow_t02", texture = "fov_crow_t02", size = { 109.7, 113 }, offset = { 0, -52.5, 0 } },
+		{ id = "crow_t03", texture = "fov_crow_t03", size = { 114.4, 117 }, offset = { 0, -58.25, 0 } },
 	},
 
 	-- Fichiers de matériaux (tes textures), chargés si use_custom_textures = true.

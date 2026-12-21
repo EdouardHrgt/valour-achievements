@@ -22,9 +22,9 @@ Progress only counts in campaign missions (deeds and events included). Versus, C
 | Sigmar's Hand | Kills (any weapon) | 5k to 250k (10 tiers) |
 | Skull Collector | Headshots | 5k / 15k / 50k |
 | Sharpshooter | Ranged kills | 5k / 10k / 15k / 25k |
-| Elite Breakers | Elite kills | 2k / 10k / 25k |
-| Special Hunters | Special kills | 500 / 2.5k / 5k |
-| Monster Slayers | Monster killing blows | 5 / 25 / 50 |
+| Elite Breaker | Elite kills | 2k / 10k / 25k |
+| Special Hunter | Special kills | 500 / 2.5k / 5k |
+| Monster Slayer | Monster killing blows | 5 / 25 / 50 |
 | Warrior's Bane | Chaos Warrior kills | 50 / 100 / 250 |
 | Shieldbreaker | Rotshield kills | 15 / 30 / 50 |
 | Vermin Sweeper | Stormvermin kills (shielded included) | 100 / 250 / 500 |

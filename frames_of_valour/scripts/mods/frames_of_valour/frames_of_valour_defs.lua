@@ -44,6 +44,15 @@ local function per_language(texts, fn)
 end
 local tiers = {}
 
+-- Succès Onslaught : catégorie à part dans le livre, ajoutés à la liste des séries.
+for _, series in ipairs(config.onslaught_series or {}) do
+	series.book_category = "onslaught"
+	table.insert(config.series, series)
+end
+
+-- Libellé de chaque difficulté Onslaught (identique dans toutes les langues).
+local VARIANT_LABEL = { ons = "C3 Onslaught", onsplus = "C3 Onslaught+", onssquared = "C3 Onslaught²" }
+
 for _, series in ipairs(config.series) do
 	local source = series.source
 
@@ -63,6 +72,8 @@ for _, series in ipairs(config.series) do
 		series.key = "welcome" -- offert dès l'installation
 	elseif source.meta then
 		series.key = "meta" -- succès final : tous les autres paliers
+	elseif source.maps then
+		series.key = "maps" -- toutes ces missions gagnées dans une difficulté Onslaught
 	else
 		error("Frames of Valour : série '" .. tostring(series.id) .. "' sans source valide")
 	end
@@ -77,7 +88,10 @@ for _, series in ipairs(config.series) do
 		local test = config.debug_test_targets and config.test_targets
 			and config.test_targets[series.id] and config.test_targets[series.id][index]
 
-		if test and source.playtime then
+		if source.maps then
+			target = #source.maps -- toutes les cartes de la série
+			display_target = target
+		elseif test and source.playtime then
 			target = test * 60 -- minutes -> secondes
 			display_target = test / 60 -- affiché en heures (ex : 0.33)
 		elseif test and source.run_time then
@@ -98,6 +112,26 @@ for _, series in ipairs(config.series) do
 		end
 
 		local suffix = single and "" or (" " .. (ROMAN[index] or tostring(index)))
+		local variant = tier_config.variant
+		local name_fn = function(_, text)
+			return text .. suffix
+		end
+		local desc_fn = function(lang, text)
+			return string.format(text, format_number(display_target, THOUSANDS[lang] or ","))
+		end
+
+		if source.maps then
+			-- Palier = une difficulté : "Acte I — C3 Onslaught+".
+			name_fn = function(_, text)
+				if single then
+					return text -- un seul palier : toutes difficultés Onslaught
+				end
+				return text .. " — " .. (VARIANT_LABEL[variant] or tostring(variant))
+			end
+			desc_fn = function(_, text)
+				return string.format(text, VARIANT_LABEL[variant] or tostring(variant))
+			end
+		end
 
 		tiers[#tiers + 1] = {
 			id = id,
@@ -105,12 +139,9 @@ for _, series in ipairs(config.series) do
 			index = index,
 			target = target,
 			display_target = display_target,
-			name = per_language(series.name, function(_, text)
-				return text .. suffix
-			end),
-			desc = per_language(series.desc, function(lang, text)
-				return string.format(text, format_number(display_target, THOUSANDS[lang] or ","))
-			end),
+			variant = variant,
+			name = per_language(series.name, name_fn),
+			desc = per_language(series.desc, desc_fn),
 			frame = {
 				frame = tier_config.frame,
 				texture = config.use_custom_textures and tier_config.texture or nil,
@@ -132,20 +163,28 @@ end
 
 -- Succès final : son seuil = nombre de paliers de toutes les autres séries.
 do
-	local others = 0
+	-- Hall of Valour : tous les paliers hors Onslaught.
+	-- Unbroken (meta = "onslaught") : tous les paliers des séries Onslaught.
+	local others = { main = 0, onslaught = 0 }
 
 	for _, tier in ipairs(tiers) do
 		if not tier.series.source.meta then
-			others = others + 1
+			local group = tier.series.source.maps and "onslaught" or "main"
+
+			others[group] = others[group] + 1
 		end
 	end
 
 	for _, tier in ipairs(tiers) do
-		if tier.series.source.meta then
-			tier.target = others
-			tier.display_target = others
+		local meta = tier.series.source.meta
+
+		if meta then
+			local count = others[meta == "onslaught" and "onslaught" or "main"]
+
+			tier.target = count
+			tier.display_target = count
 			tier.desc = per_language(tier.series.desc, function(_, text)
-				return string.format(text, others)
+				return string.format(text, count)
 			end)
 		end
 	end
