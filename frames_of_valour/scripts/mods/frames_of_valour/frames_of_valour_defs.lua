@@ -53,6 +53,20 @@ end
 -- Libellé de chaque difficulté Onslaught (identique dans toutes les langues).
 local VARIANT_LABEL = { ons = "C3 Onslaught", onsplus = "C3 Onslaught+", onssquared = "C3 Onslaught²" }
 
+-- Une victoire en difficulté plus haute compte aussi pour les plus basses :
+-- les descriptions le disent (« ... en C3 Onslaught ou plus »). Ons² est le maximum.
+local OR_HIGHER = { en = " or higher", fr = " ou plus", ru = " или выше", zh = " 或更高" }
+
+local function variant_text(variant, lang)
+	local label = VARIANT_LABEL[variant] or tostring(variant)
+
+	if variant ~= "onssquared" then
+		label = label .. (OR_HIGHER[lang] or OR_HIGHER.en)
+	end
+
+	return label
+end
+
 for _, series in ipairs(config.series) do
 	local source = series.source
 
@@ -128,8 +142,8 @@ for _, series in ipairs(config.series) do
 				end
 				return text .. " — " .. (VARIANT_LABEL[variant] or tostring(variant))
 			end
-			desc_fn = function(_, text)
-				return string.format(text, VARIANT_LABEL[variant] or tostring(variant))
+			desc_fn = function(lang, text)
+				return string.format(text, variant_text(variant, lang))
 			end
 		end
 
@@ -180,9 +194,11 @@ do
 
 		if meta then
 			local count = others[meta == "onslaught" and "onslaught" or "main"]
+			-- Missions à gagner en plus (Unbroken : Skittergate), 1 point chacune.
+			local extra = tier.series.source.extra_maps and #tier.series.source.extra_maps or 0
 
-			tier.target = count
-			tier.display_target = count
+			tier.target = count + extra
+			tier.display_target = count + extra
 			tier.desc = per_language(tier.series.desc, function(_, text)
 				return string.format(text, count)
 			end)

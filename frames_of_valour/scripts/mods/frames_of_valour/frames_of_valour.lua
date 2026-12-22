@@ -374,6 +374,13 @@ local function count_other_unlocked(meta_series)
 		end
 	end
 
+	-- Missions à gagner en plus (Unbroken : Skittergate, n'importe quel Onslaught).
+	for _, level in ipairs(meta_series and meta_series.source.extra_maps or {}) do
+		if progress.values["map:ons:" .. level] == 1 then
+			count = count + 1
+		end
+	end
+
 	return count
 end
 
@@ -513,6 +520,8 @@ local function record_map_win(level, variant)
 	for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
 		check_series(series)
 	end
+
+	check_meta() -- Unbroken compte aussi Skittergate, qui n'a pas de palier à lui
 
 	save_progress()
 
@@ -946,6 +955,32 @@ local function ons_victory()
 	end
 end
 
+-- Invités qui rejoignent en cours de mission : la marque du nom de partie a
+-- déjà disparu. Le mod de l'hôte (s'il a aussi Valour Achievements) leur envoie
+-- la difficulté Onslaught qu'il a vue au lancement.
+local ons_received = nil -- { level = ..., variant = ... } reçu de l'hôte
+local ONS_SHARE_INTERVAL = 15
+local ons_share_timer = 0
+
+mod:network_register("fov_ons_mode", function(sender_peer_id, level, variant)
+	if is_server() or type(level) ~= "string" or not VARIANT_RANK[variant] then
+		return
+	end
+
+	ons_received = { level = level, variant = variant }
+
+	-- Mission déjà commencée chez nous sans marque vue : on prend celle de l'hôte.
+	if run.stats_mission and run.difficulty == "cataclysm_3" and not run.ons_variant and level == current_level_key() then
+		run.ons_variant = variant
+	end
+end)
+
+local function share_ons_mode(recipient)
+	if is_server() and run.ons_variant and in_mission() then
+		mod:network_send("fov_ons_mode", recipient or "others", current_level_key(), run.ons_variant)
+	end
+end
+
 mod.update = function(dt)
 	watch_ons_tag(dt)
 
@@ -973,7 +1008,18 @@ mod.update = function(dt)
 
 		if run.difficulty == "cataclysm_3" then
 			run.ons_variant = ons_seen_tag
+				or (ons_received and ons_received.level == current_level_key() and ons_received.variant)
+				or nil
 		end
+	end
+
+	-- Hôte : rappel régulier de la difficulté aux invités (un message envoyé juste
+	-- à l'arrivée d'un joueur peut partir avant que VMF ne soit prêt chez lui).
+	ons_share_timer = ons_share_timer + dt
+
+	if ons_share_timer >= ONS_SHARE_INTERVAL then
+		ons_share_timer = 0
+		share_ons_mode()
 	end
 
 	for _, series in ipairs(PLAYTIME_SERIES) do
@@ -1001,6 +1047,7 @@ mod.on_game_state_changed = function(status, state_name)
 
 		if current_level_key() == "inn_level" then
 			ons_seen_tag = nil -- retour au Keep : on attend le prochain lancement
+			ons_received = nil
 		end
 		debug_seen = {}
 		debug_header_done = false
@@ -1336,6 +1383,7 @@ end
 mod.on_user_joined = function(player)
 	if player and player.peer_id then
 		broadcast_frame(player.peer_id)
+		share_ons_mode(player.peer_id)
 	end
 end
 
@@ -2064,6 +2112,35 @@ local function book_entry_data(tier)
 
 		if not completed then
 			progress_bar = { maps_done(series, tier.variant), #series.source.maps }
+		end
+	elseif series.source.meta == "onslaught" then
+		-- Unbroken : chaque acte (paliers obtenus / total) + les missions en plus.
+		requirements = {}
+
+		for _, other in ipairs(SERIES_BY_KEY.maps or {}) do
+			local got = 0
+
+			for _, tier_id in ipairs(other.tier_ids) do
+				if progress.unlocked[tier_id] then
+					got = got + 1
+				end
+			end
+
+			requirements[#requirements + 1] = {
+				name = string.format("%s (%d/%d)", mod:localize("series_name_" .. other.id), got, #other.tier_ids),
+				completed = got == #other.tier_ids,
+			}
+		end
+
+		for _, level in ipairs(series.source.extra_maps or {}) do
+			requirements[#requirements + 1] = {
+				name = level_display_name(level),
+				completed = map_won("ons", level),
+			}
+		end
+
+		if not completed then
+			progress_bar = { math.min(series_value(series), tier.target), tier.target }
 		end
 	elseif completed then
 		-- Pas de date d'obtention affichée (choix de design).
@@ -3044,25 +3121,19 @@ if CONFIG.debug_commands then
 			return
 		end
 
-		local known = false
+		-- Missions connues : celles des actes + celles demandées en plus (Skittergate).
+		local names, known = {}, false
 
-		for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
-			for _, map in ipairs(series.source.maps) do
-				if map == level then
-					known = true
-				end
+		for _, series in ipairs(SERIES) do
+			local maps = series.source.maps or series.source.extra_maps or {}
+
+			for _, map in ipairs(maps) do
+				names[#names + 1] = map
+				known = known or map == level
 			end
 		end
 
 		if not known or not VARIANT_RANK[variant or "ons"] then
-			local names = {}
-
-			for _, series in ipairs(SERIES_BY_KEY.maps or {}) do
-				for _, map in ipairs(series.source.maps) do
-					names[#names + 1] = map
-				end
-			end
-
 			mod:echo("Usage : /valour_map_win <mission> <ons|onsplus|onssquared>")
 			mod:echo("Missions : %s", table.concat(names, ", "))
 			return

@@ -447,34 +447,17 @@ return {
 			},
 		},
 		{
-			-- Les cartes que personne n'aime jouer (pour l'instant : Skittergate).
-			id = "ons_cursed",
-			scope = "personal",
-			-- Un seul palier : n'importe quelle difficulté Onslaught compte
-			-- (une victoire en Ons+ ou Ons² coche aussi Ons).
-			source = { maps = { "skittergate" } },
-			name = { en = "Nobody Asked For This", fr = "Personne n'a demandé ça", ru = "Никто об этом не просил", zh = "没人想打的图" },
-			desc = {
-				en = "Win every one of these dreaded missions in C3 Onslaught, Onslaught+ or Onslaught².",
-				fr = "Gagner toutes ces missions redoutées en C3 Onslaught, Onslaught+ ou Onslaught².",
-				ru = "Выиграть все эти ненавистные миссии в режиме C3 Onslaught, Onslaught+ или Onslaught².",
-				zh = "在 C3 Onslaught、Onslaught+ 或 Onslaught² 下赢得所有这些令人头疼的任务。",
-			},
-			tiers = {
-				{ variant = "ons", frame = "frame_0059", texture = "fov_rat", size = { 119.9, 145 }, offset = { 0, -66, 0 } },
-			},
-		},
-		{
 			-- Succès final de l'onglet Onslaught Vanquisher : tous ses autres paliers.
 			id = "ons_unbroken",
 			scope = "personal",
-			source = { meta = "onslaught" },
+			-- + gagner Skittergate dans n'importe quelle difficulté Onslaught.
+			source = { meta = "onslaught", extra_maps = { "skittergate" } },
 			name = { en = "Unbroken", fr = "Inébranlable", ru = "Несломленный", zh = "不屈者" },
 			desc = {
-				en = "Complete every other Onslaught Vanquisher achievement (%s tiers).",
-				fr = "Compléter tous les autres succès Onslaught Vanquisher (%s paliers).",
-				ru = "Выполнить все остальные достижения Onslaught Vanquisher (ступеней: %s).",
-				zh = "完成所有其他 Onslaught Vanquisher 成就（共 %s 个等级）。",
+				en = "Complete every other Onslaught Vanquisher achievement (%s tiers) and win Skittergate in C3 Onslaught or higher.",
+				fr = "Compléter tous les autres succès Onslaught Vanquisher (%s paliers) et gagner Skittergate en C3 Onslaught ou plus.",
+				ru = "Выполнить все остальные достижения Onslaught Vanquisher (ступеней: %s) и выиграть Skittergate в режиме C3 Onslaught или выше.",
+				zh = "完成所有其他 Onslaught Vanquisher 成就（共 %s 个等级），并在 C3 Onslaught 或更高难度下赢得 Skittergate。",
 			},
 			tiers = {
 				{ target = 0, frame = "frame_0060", texture = "fov_wyverns", size = { 116.6, 113 }, offset = { 0, -55.25, 0 } },
