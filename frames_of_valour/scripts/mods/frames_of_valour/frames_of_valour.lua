@@ -2160,7 +2160,7 @@ end
 -- Onslaught Vanquisher tab: a "How it works" entry at the top,
 -- with no reward (same mechanism as the lines of the Stats page).
 local ONS_INFO_ID = STAT_PREFIX .. "ons_info"
-local ONS_INFO_LINES = 4
+local ONS_INFO_LINES = 5
 
 if #BOOK_ONS_CATEGORY.categories > 0 then
 	table.insert(BOOK_ONS_CATEGORY.categories, 1, {

@@ -172,24 +172,30 @@ local all_texts = {
 		zh = "只有满足以下全部条件，胜利才会计入。胜利也计入更低的难度。",
 	},
 	ons_info_req_1 = {
+		en = "RECOMMENDED: be in the lobby before the mission starts",
+		fr = "RECOMMANDÉ : être dans le lobby avant le lancement de la partie",
+		ru = "РЕКОМЕНДУЕТСЯ: быть в лобби до начала миссии",
+		zh = "建议：在任务开始前进入大厅",
+	},
+	ons_info_req_2 = {
 		en = "Beastmen Loader installed",
 		fr = "Beastmen Loader installé",
 		ru = "Установлен Beastmen Loader",
 		zh = "已安装 Beastmen Loader",
 	},
-	ons_info_req_2 = {
+	ons_info_req_3 = {
 		en = "Real mission end (/win doesn't count)",
 		fr = "Vraie fin de mission (/win ne compte pas)",
 		ru = "Настоящее завершение миссии (/win не считается)",
 		zh = "真正完成任务（/win 不计入）",
 	},
-	ons_info_req_3 = {
+	ons_info_req_4 = {
 		en = "Mission of at least 9 minutes",
 		fr = "Mission d'au moins 9 minutes",
 		ru = "Миссия длится не менее 9 минут",
 		zh = "任务时长至少 9 分钟",
 	},
-	ons_info_req_4 = {
+	ons_info_req_5 = {
 		en = "At least 1000 enemies killed by the team",
 		fr = "Au moins 1000 ennemis tués par l'équipe",
 		ru = "Команда убила не менее 1000 врагов",
