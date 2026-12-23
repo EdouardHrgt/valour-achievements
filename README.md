@@ -1,19 +1,19 @@
 # Valour Achievements
 
-A Vermintide 2 mod (Modded Realm) that adds **16 new campaign achievements with 50 tiers**. Each tier unlocks an exclusive **portrait frame**.
+A Vermintide 2 mod (Modded Realm) that adds **21 new campaign achievements with 63 tiers**. Each tier unlocks an exclusive **portrait frame**.
 
 Progress only counts in campaign missions (deeds and events included). Versus, Chaos Wastes and Weaves are not covered.
 
 ## Features
 
-- New **Valour Achievements** tab in Okri's Challenges, with progress bars and rewards to claim.
+- Two new tabs in Okri's Challenges, **Valour Achievements** and **Onslaught Vanquisher**, with progress bars and rewards to claim.
 - The book's **Summary** page becomes a **Stats** page: melee and ranged kills, elites, specials, monsters, deaths, and wins, losses and win rate in Cataclysm 3, Cataclysm and Legend.
 - Claimed frames appear in **Hero > Cosmetics > Portrait frames** and can be equipped like official frames (one frame per career).
 - Your frame is shown on the HUD, in the Tab player list, in the lobby and on end-of-mission scoreboards (Weaves included). Players who also run the mod see it too.
 - `/valour` in chat prints a progress summary.
 - Nothing is sent to Fatshark's servers: progress is stored locally.
 
-## Achievements
+## Valour Achievements
 
 | Achievement | Goal | Tiers |
 |---|---|---|
@@ -33,6 +33,18 @@ Progress only counts in campaign missions (deeds and events included). Versus, C
 | Happy Hour | Strength, Speed or Concentration potions drunk | 15 / 35 / 75 |
 | Touch Some Grass | Win a mission lasting over 60 minutes | 1 |
 | Hall of Valour | Complete every other tier | 1 |
+
+## Onslaught Vanquisher
+
+Requires [Beastmen Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=2170475262) and an Onslaught mod. Tiers: **C3DWONS** (Cataclysm 3 + Deathwish + Onslaught), **C3DWONS+** (with Onslaught+) and **C3DWDUTCH** (with Dutch Spice). A win also counts for the lower tiers; an Onslaught² win counts for C3DWONS+.
+
+| Achievement | Goal | Tiers |
+|---|---|---|
+| Act I / Act II / Act III | Win the 4 missions of the act | C3DWONS / C3DWONS+ / C3DWDUTCH |
+| Tryhard (DLC) | Win the 21 DLC and event missions (Fortunes of War excluded) | C3DWONS / C3DWONS+ / C3DWDUTCH |
+| Tide-breaker | Every other Onslaught Vanquisher tier + Skittergate in C3DWONS or higher | 1 |
+
+A win counts only after a real mission end (not `/win`), at least 9 minutes of mission and 1,000 enemies killed by the team. The difficulty is read from the OnslaughtPlus lobby key and from Beastmen Loader, so guests who join mid-mission get it too (they only count what they played; a crash and rejoin keeps the earlier part).
 
 ## Project layout
 
@@ -58,4 +70,4 @@ Requires the [Vermintide Mod Builder](https://github.com/Vermintide-Mod-Framewor
 vmb build frames_of_valour
 ```
 
-Before publishing, set `debug_unlock_all`, `debug_test_targets`, `debug_log_portraits` and `debug_commands` to `false` in `frames_of_valour_config.lua`.
+Before publishing, set `debug_unlock_all`, `debug_test_targets`, `debug_log_portraits` and `debug_commands` to `false`, `debug_target_scale` to `1` and empty `test_frames` in `frames_of_valour_config.lua`.

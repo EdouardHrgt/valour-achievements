@@ -1008,6 +1008,84 @@ local function end_zone_active()
 	return ok and active
 end
 
+-- Guest who crashes and comes back to the same mission: the time played and the
+-- team kills seen before the crash still count. A snapshot of the mission is
+-- written to disk every RESUME_SAVE_INTERVAL seconds (a crash does not save the
+-- settings), and taken back if the guest rejoins the same mission (same host,
+-- same level) within RESUME_MAX_AGE seconds. A player joining for the first
+-- time mid-mission has no snapshot: only what they played counts.
+local RESUME_KEY = "ons_resume"
+local RESUME_SAVE_INTERVAL = 15
+local RESUME_MAX_AGE = 15 * 60
+local resume_timer = 0
+
+local function now()
+	local ok, t = pcall(os.time)
+
+	return ok and t or nil
+end
+
+local function host_peer_id()
+	local ok, id = pcall(function()
+		return Managers.state.network.network_transmit.server_peer_id
+	end)
+
+	return ok and id or nil
+end
+
+local function flush_settings()
+	pcall(function()
+		local vmf = get_mod("VMF")
+
+		if vmf and vmf.save_unsaved_settings_to_file then
+			vmf.save_unsaved_settings_to_file()
+		elseif rawget(_G, "Application") and Application.save_user_settings then
+			Application.save_user_settings()
+		end
+	end)
+end
+
+local function save_resume()
+	local t, host = now(), host_peer_id()
+
+	if not (t and host) then
+		return
+	end
+
+	mod:set(RESUME_KEY, {
+		level = current_level_key(),
+		host = tostring(host),
+		saved_at = t,
+		run_time = math.floor((run.run_time or 0) + (run.resumed_time or 0)),
+		kills = math.floor((run["kills:total"] or 0) + (run.resumed_kills or 0)),
+	})
+	flush_settings()
+end
+
+local function clear_resume()
+	if mod:get(RESUME_KEY) then
+		mod:set(RESUME_KEY, nil)
+		flush_settings()
+	end
+end
+
+-- At the start of a mission (guest): previous part of the same mission?
+local function take_resume()
+	local saved = mod:get(RESUME_KEY)
+	local t, host = now(), host_peer_id()
+
+	if type(saved) ~= "table" or not (t and host) then
+		return
+	end
+
+	if saved.level == current_level_key() and saved.host == tostring(host)
+		and type(saved.saved_at) == "number" and t - saved.saved_at <= RESUME_MAX_AGE then
+		run.resumed_time = tonumber(saved.run_time) or 0
+		run.resumed_kills = tonumber(saved.kills) or 0
+		print(string.format("[frames_of_valour] reconnexion : %ds et %d kills d'equipe repris", run.resumed_time, run.resumed_kills))
+	end
+end
+
 -- Campaign victory: counts for the Onslaught achievements if everything is met.
 local function ons_victory()
 	local variant = run.ons_variant
@@ -1022,8 +1100,8 @@ local function ons_victory()
 		legit = end_zone_active()
 	end
 
-	local minutes = (run.run_time or 0) / 60
-	local kills = run["kills:total"] or 0
+	local minutes = ((run.run_time or 0) + (run.resumed_time or 0)) / 60
+	local kills = (run["kills:total"] or 0) + (run.resumed_kills or 0)
 
 	local deathwish = run.deathwish or beastmen_loader_deathwish()
 
@@ -1085,6 +1163,10 @@ mod.update = function(dt)
 		run.difficulty = safe_difficulty()
 
 		if run.difficulty == "cataclysm_3" then
+			if not is_server() then
+				take_resume()
+			end
+
 			run.deathwish = beastmen_loader_deathwish()
 			run.ons_variant = lobby_ons_mode()
 				or beastmen_loader_mode()
@@ -1110,6 +1192,16 @@ mod.update = function(dt)
 			end
 
 			run.deathwish = run.deathwish or beastmen_loader_deathwish()
+		end
+
+		-- Guest: snapshot of the mission, in case of a crash.
+		if not is_server() then
+			resume_timer = resume_timer + dt
+
+			if resume_timer >= RESUME_SAVE_INTERVAL then
+				resume_timer = 0
+				save_resume()
+			end
 		end
 	end
 
@@ -1189,13 +1281,8 @@ end
 -- hook_safe = our function is called AFTER the original one, without being able to break it.
 -- Names in quotes let VMF apply the hook even if the
 -- class is not loaded yet at startup.
-local probe_on_stat, probe_on_victory -- PROBE (test), defined below
-
 hook_when_ready("hook_safe", "StatisticsDatabase", "increment_stat", function(self, stats_id, stat_name, sub_name)
 	on_stat(stats_id, stat_name, sub_name, 1)
-	if probe_on_stat then
-		probe_on_stat(stats_id, stat_name, sub_name)
-	end
 end)
 
 hook_when_ready("hook_safe", "StatisticsDatabase", "modify_stat_by_amount", function(self, stats_id, stat_name, ...)
@@ -1265,6 +1352,7 @@ hook_when_ready("hook", "GameModeManager", "game_lost", function(func, self, ...
 
 	if lost and is_campaign() then
 		finish_mission_stats(false)
+		clear_resume()
 	end
 
 	return lost
@@ -1274,21 +1362,19 @@ end)
 hook_when_ready("hook_safe", "GameModeManager", "retry_level", function()
 	if is_campaign() then
 		finish_mission_stats(false)
+		clear_resume()
 	end
 end)
 
 -- Mission won: the game calls register_complete_level in its "victory" branch.
 hook_when_ready("hook_safe", "StatisticsUtil", "register_complete_level", function()
-	if probe_on_victory then
-		probe_on_victory()
-	end
-
 	if not is_campaign() then
 		return
 	end
 
 	finish_mission_stats(true)
 	ons_victory()
+	clear_resume()
 
 	for _, series in ipairs(SERIES) do
 		if series.scope == "team_run" then
@@ -1583,210 +1669,8 @@ mod.update = function(dt)
 	return base_update(dt)
 end
 
--- ===================== PROBE (TEST, to be removed) =====================
--- Goal: validate "real" victories (not /win) in C3 Onslaught /
--- Onslaught Plus, on the host and on clients. Only writes to the log.
--- Beastmen Loader state, for the log: "onslaught=<value> (<ONSLAUGHT name>), deathwish=..., ...".
-local function probe_beastmen_loader()
-	local ok, text = pcall(function()
-		local bl = get_mod(BEASTMEN_LOADER)
-
-		if not bl then
-			return "absent"
-		end
-
-		local parts = {}
-
-		for key, value in pairs(bl.mod_mutator_state or {}) do
-			local name = ""
-
-			for enum_name, enum_value in pairs(bl.ONSLAUGHT or {}) do
-				if enum_value == value and type(value) ~= "boolean" then
-					name = " (" .. tostring(enum_name) .. ")"
-				end
-			end
-
-			parts[#parts + 1] = tostring(key) .. "=" .. tostring(value) .. name
-		end
-
-		local enum = {}
-
-		for enum_name, enum_value in pairs(bl.ONSLAUGHT or {}) do
-			enum[#enum + 1] = tostring(enum_name) .. "=" .. tostring(enum_value)
-		end
-
-		return "state{" .. table.concat(parts, ", ") .. "} ONSLAUGHT{" .. table.concat(enum, ", ") .. "}"
-	end)
-
-	return ok and text or ("erreur : " .. tostring(text))
-end
-
--- Raw value of the "onslaught_mode" lobby key (OnslaughtPlus & OnslaughtSquared).
-local function probe_lobby_mode()
-	local ok, value = pcall(function()
-		return Managers.state.network:lobby():lobby_data("onslaught_mode")
-	end)
-
-	return ok and tostring(value) or "?"
-end
-
-local function probe_log(fmt, ...)
-	print("[frames_of_valour][probe] " .. string.format(fmt, ...))
-end
-
-local probe_tag = nil      -- Onslaught tag seen in the Keep
-local probe_last_name = nil
-local probe_timer = 0
-local probe_mission_time = 0   -- seconds spent in the level
-local probe_my_kills = 0
-local probe_team_kills = 0
-
-local function probe_local_stats_id()
-	local ok, id = pcall(function()
-		return Managers.player:local_player():stats_id()
-	end)
-
-	return ok and id or nil
-end
-
-local probe_breeds_seen = {}
-
-probe_on_stat = function(stats_id, stat_name, sub_name)
-	if CONFIG.debug_difficulty_probe and stat_name == "kills_per_breed" then
-		-- Each enemy type killed, once per mission (looking for Onslaught²'s own elite).
-		if sub_name and not probe_breeds_seen[sub_name] then
-			probe_breeds_seen[sub_name] = true
-			probe_log("ennemi tué (1re fois) : %s", tostring(sub_name))
-		end
-		probe_team_kills = probe_team_kills + 1
-		if stats_id == probe_local_stats_id() then
-			probe_my_kills = probe_my_kills + 1
-		end
-	end
-end
-
-local function probe_lobby_name()
-	local ok, name = pcall(function()
-		return Managers.state.network:lobby():lobby_data("unique_server_name")
-	end)
-
-	return ok and type(name) == "string" and name or ""
-end
-
-local function probe_level_key()
-	local ok, key = pcall(function()
-		return Managers.state.game_mode:level_key()
-	end)
-
-	return ok and key or "?"
-end
-
-local function probe_is_server()
-	local ok, server = pcall(function()
-		return Managers.player.is_server
-	end)
-
-	return ok and server
-end
-
-local function probe_end_zones()
-	local ok, res = pcall(function()
-		local list = {}
-		for unit, ext in pairs(Managers.state.entity:get_entities("EndZoneExtension")) do
-			local left = ext.end_time_left and ext:end_time_left() or "?"
-			local total = ext.end_time and ext:end_time() or "?"
-			list[#list + 1] = string.format("activated=%s left=%s/%s", tostring(ext._activated), tostring(left), tostring(total))
-		end
-		return #list > 0 and table.concat(list, " | ") or "aucune"
-	end)
-
-	return ok and res or ("erreur " .. tostring(res))
-end
-
-local probe_update_base = mod.update
-mod.update = function(dt)
-	if CONFIG.debug_difficulty_probe then
-		probe_mission_time = probe_mission_time + dt
-		probe_timer = probe_timer + dt
-		if probe_timer >= 0.2 then
-			probe_timer = 0
-			local name = probe_lobby_name()
-			if name ~= probe_last_name then
-				probe_log("nom de partie = %q (niveau %s, serveur=%s)", name, probe_level_key(), tostring(probe_is_server()))
-				probe_last_name = name
-			end
-			if name:find("||OnslaughtPlus||", 1, true) then
-				probe_tag = "onsplus"
-			elseif name:find("||Onslaught||", 1, true) then
-				probe_tag = probe_tag or "ons"
-			end
-		end
-	end
-	return probe_update_base(dt)
-end
-
-local probe_state_base = mod.on_game_state_changed
-mod.on_game_state_changed = function(status, state_name)
-	if CONFIG.debug_difficulty_probe and status == "enter" and state_name == "StateIngame" then
-		local level = probe_level_key()
-		probe_log("===== entrée niveau %s, difficulté %s, marque retenue=%s, serveur=%s, onslaught_mode=%s", level,
-			tostring(safe_difficulty()), tostring(probe_tag), tostring(probe_is_server()), probe_lobby_mode())
-		probe_log("Beastmen Loader : %s", probe_beastmen_loader())
-		if level == "inn_level" then
-			probe_tag = nil
-		end
-		probe_mission_time = 0
-		probe_my_kills = 0
-		probe_team_kills = 0
-		probe_breeds_seen = {}
-		-- Everything mentioning "squared" / "champion" in the game (global variables, enemy types).
-		for k, v in pairs(_G) do
-			if type(k) == "string" and (k:lower():find("squared", 1, true) or k:lower():find("onslaught", 1, true)) then
-				probe_log("_G.%s (%s)", k, type(v))
-			end
-		end
-		if rawget(_G, "Breeds") then
-			for name in pairs(Breeds) do
-				if type(name) == "string" and (name:find("champion", 1, true) or name:find("_op_", 1, true)) then
-					probe_log("ennemi déclaré : %s", name)
-				end
-			end
-		end
-		local op = get_mod("OnslaughtPlus")
-		if op then
-			local keys = {}
-			for k in pairs(op) do keys[#keys + 1] = k end
-			table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
-			for _, k in ipairs(keys) do
-				local v = op[k]
-				local t = type(v)
-				if t == "boolean" or t == "number" or t == "string" then
-					probe_log("OnslaughtPlus.%s = %s", tostring(k), tostring(v))
-				elseif t == "table" then
-					local n = 0
-					for _ in pairs(v) do n = n + 1 end
-					probe_log("OnslaughtPlus.%s = <table %d>", tostring(k), n)
-				elseif t == "function" and tostring(k):lower():find("squ", 1, true) then
-					probe_log("OnslaughtPlus.%s = <fonction>", tostring(k))
-				end
-			end
-			for _, setting in ipairs({ "squared", "onslaught_squared", "mode", "enabled" }) do
-				local ok, val = pcall(function() return op:get(setting) end)
-				if ok and val ~= nil then
-					probe_log("OnslaughtPlus:get(%q) = %s", setting, tostring(val))
-				end
-			end
-		end
-	end
-	if probe_state_base then
-		return probe_state_base(status, state_name)
-	end
-end
-
 -- Host: where does the mission end come from? End zone or level script = real
 -- victory; anything else (e.g. /win from the GoToLevel mod) = does not count.
--- WARNING: this hook is used by the Onslaught achievements, it STAYS when the probe is removed
--- (only the "if CONFIG.debug_difficulty_probe" block must be removed).
 hook_when_ready("hook_safe", "GameModeManager", "complete_level", function()
 	local dbg = rawget(_G, "debug")
 	local trace = dbg and dbg.traceback and dbg.traceback("", 2) or ""
@@ -1794,29 +1678,8 @@ hook_when_ready("hook_safe", "GameModeManager", "complete_level", function()
 	if trace:find("end_zone_extension", 1, true) or trace:find("flow_callbacks", 1, true) then
 		run.legit_end = true
 	end
-
-	if CONFIG.debug_difficulty_probe then
-		local origins = {}
-		for path in trace:gmatch("([%w_/%.%-]+%.lua)") do
-			if not origins[path] then
-				origins[#origins + 1] = path
-				origins[path] = true
-			end
-		end
-		probe_log("complete_level appelé, origine : %s", table.concat(origins, " < "))
-	end
 end)
 
--- Everyone: victory declared by the game
-probe_on_victory = function()
-	if not CONFIG.debug_difficulty_probe then
-		return
-	end
-	probe_log("VICTOIRE niveau %s, difficulté %s, marque=%s, onslaught_mode=%s, retenu=%s, serveur=%s, durée=%dmin%02ds, kills moi=%d équipe=%d, zones de fin : %s",
-		probe_level_key(), tostring(safe_difficulty()), tostring(probe_tag), probe_lobby_mode(), tostring(run.ons_variant), tostring(probe_is_server()),
-		math.floor(probe_mission_time / 60), math.floor(probe_mission_time % 60), probe_my_kills, probe_team_kills, probe_end_zones())
-	probe_log("Beastmen Loader : %s", probe_beastmen_loader())
-end
 
 
 

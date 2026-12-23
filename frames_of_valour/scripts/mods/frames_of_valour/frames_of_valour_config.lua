@@ -36,11 +36,7 @@ return {
 	use_custom_textures = true,
 	-- true = development commands available: /valour_preview,
 	-- /valour_list_frames, /valour_debug_kills. false = only /valour.
-	debug_commands = true,
-
-	-- TEST: true = writes the Onslaught / Onslaught Plus detection and
-	-- the origin of victories (real end or /win) to the log. false to publish.
-	debug_difficulty_probe = true,
+	debug_commands = false,
 
 	-- ⚠ Before publishing: debug_unlock_all = false, debug_target_scale = 1,
 	--   debug_test_targets = false, debug_log_portraits = false and debug_commands = false.
@@ -387,13 +383,12 @@ return {
 	},
 
 	-- ===================== ONSLAUGHT (TEST) =====================
-	-- Separate category in the book. One tier per difficulty: C3 Onslaught (t1),
-	-- C3 Onslaught+ (t2), C3 Onslaught² (t3). A win in a higher difficulty
-	-- also counts for the lower ones. Frames = PLACEHOLDERS (reused test frames).
+	-- Separate category in the book (Onslaught Vanquisher). One tier per difficulty:
+	-- C3DWONS (t1), C3DWONS+ (t2), C3DWDUTCH (t3), Deathwish required. A win in a
+	-- higher difficulty also counts for the lower ones (Onslaught² counts up to t2).
 	-- A win only counts if: real mission end (not /win), at least
 	-- min_team_kills enemies killed by the team and min_minutes minutes of mission.
-	-- TEST VALUES: put back 1000 kills and 9 minutes before publishing.
-	onslaught = { min_team_kills = 20, min_minutes = 3 },
+	onslaught = { min_team_kills = 1000, min_minutes = 9 },
 
 	onslaught_series = {
 		{
