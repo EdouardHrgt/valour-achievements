@@ -1,5 +1,5 @@
--- Textes du mod (anglais, français, russe, chinois). VMF choisit la langue du
--- jeu, et retombe sur l'anglais si une traduction manque (ex : textes de test).
+-- Mod texts (English, French, Russian, Chinese). VMF picks the game's
+-- language, and falls back to English if a translation is missing (e.g. test texts).
 local mod = get_mod("frames_of_valour")
 local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_defs")
 
@@ -16,7 +16,7 @@ local all_texts = {
 		ru = "Язык текстов Valour Achievements (достижения, чат, книга). По умолчанию английский; «Язык игры» следует настройкам игры.",
 		zh = "Valour Achievements 文本（成就、聊天、成就书）的语言。默认英语；“游戏语言”跟随游戏设置。",
 	},
-	-- Noms des langues : toujours écrits dans leur propre langue.
+	-- Language names: always written in their own language.
 	language_en = { en = "English" },
 	language_fr = { en = "Français" },
 	language_ru = { en = "Русский" },
@@ -152,6 +152,48 @@ local all_texts = {
 		fr = "Valour Achievements",
 		ru = "Valour Achievements",
 		zh = "Valour Achievements",
+	},
+	book_group_ons_info = {
+		en = "How it works",
+		fr = "Comment ça marche ?",
+		ru = "Как это работает",
+		zh = "规则说明",
+	},
+	ons_info_title = {
+		en = "How it works",
+		fr = "Comment ça marche ?",
+		ru = "Как это работает",
+		zh = "规则说明",
+	},
+	ons_info_desc = {
+		en = "A win counts only if all of these are true. It also counts for the lower difficulties.",
+		fr = "Une victoire ne compte que si tout ceci est vrai. Elle compte aussi pour les difficultés inférieures.",
+		ru = "Победа засчитывается, только если выполнено всё это. Она засчитывается и для более низких уровней.",
+		zh = "只有满足以下全部条件，胜利才会计入。胜利也计入更低的难度。",
+	},
+	ons_info_req_1 = {
+		en = "Beastmen Loader installed",
+		fr = "Beastmen Loader installé",
+		ru = "Установлен Beastmen Loader",
+		zh = "已安装 Beastmen Loader",
+	},
+	ons_info_req_2 = {
+		en = "Real mission end (/win doesn't count)",
+		fr = "Vraie fin de mission (/win ne compte pas)",
+		ru = "Настоящее завершение миссии (/win не считается)",
+		zh = "真正完成任务（/win 不计入）",
+	},
+	ons_info_req_3 = {
+		en = "Mission of at least 9 minutes",
+		fr = "Mission d'au moins 9 minutes",
+		ru = "Миссия длится не менее 9 минут",
+		zh = "任务时长至少 9 分钟",
+	},
+	ons_info_req_4 = {
+		en = "At least 1000 enemies killed by the team",
+		fr = "Au moins 1000 ennemis tués par l'équipe",
+		ru = "Команда убила не менее 1000 врагов",
+		zh = "队伍至少击杀 1000 名敌人",
 	},
 	book_onslaught = {
 		en = "Onslaught Vanquisher",
@@ -383,7 +425,7 @@ local all_texts = {
 	},
 }
 
--- Les noms et descriptions des succès viennent directement du fichier de config.
+-- Achievement names and descriptions come directly from the config file.
 for _, tier in ipairs(config.tiers) do
 	all_texts["ach_name_" .. tier.id] = tier.name
 
@@ -392,14 +434,19 @@ end
 
 for _, series in ipairs(config.series) do
 	all_texts["series_name_" .. series.id] = series.name
+
+	-- Optional shorter name for the left column of the book (e.g. "DLC").
+	if series.book_name then
+		all_texts["series_book_name_" .. series.id] = series.book_name
+	end
 end
 
--- Langue du mod (option F4 « language », enregistrée d'une session à l'autre
--- par VMF). Par défaut : anglais, quelle que soit la langue du jeu.
---   "auto" -> VMF choisit selon la langue du jeu (anglais si pas de traduction)
---   "fr"   -> chaque texte ne garde que sa version française (« en » = repli VMF)
--- VMF garde CETTE table : on la remplit en place, ce qui permet de changer de
--- langue en cours de partie (voir on_setting_changed dans frames_of_valour.lua).
+-- Mod language (F4 option "language", saved from one session to the next
+-- by VMF). Default: English, whatever the game language.
+--   "auto" -> VMF picks based on the game language (English if no translation)
+--   "fr"   -> each text only keeps its French version ("en" = VMF fallback)
+-- VMF keeps THIS table: we fill it in place, which allows changing
+-- language during a game (see on_setting_changed in frames_of_valour.lua).
 local localization = {}
 
 local KEEP_ALL = { language_en = true, language_fr = true, language_ru = true, language_zh = true }

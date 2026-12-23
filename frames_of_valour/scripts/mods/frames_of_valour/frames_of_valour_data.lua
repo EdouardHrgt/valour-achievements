@@ -1,12 +1,12 @@
--- Description du mod pour VMF : nom affiché, options du menu F4, textures.
--- Le choix du cadre se fait uniquement dans l'inventaire du héros (Cosmétiques >
--- Portraits) : le menu F4 ne garde que la langue du mod et l'option du niveau.
+-- Mod description for VMF: displayed name, F4 menu options, textures.
+-- The frame is chosen only in the hero's inventory (Cosmetics >
+-- Portraits): the F4 menu only keeps the mod's language and the level option.
 local mod = get_mod("frames_of_valour")
 local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_defs")
 
--- Textures personnalisées : le jeu plante s'il affiche une texture qu'il ne
--- trouve dans aucun de ses atlas. On les déclare donc à VMF comme textures
--- "hors atlas" (une image = un matériau). Seulement si use_custom_textures = true.
+-- Custom textures: the game crashes if it displays a texture it cannot
+-- find in any of its atlases. So we declare them to VMF as textures
+-- "outside the atlas" (one image = one material). Only if use_custom_textures = true.
 local custom_textures = config.custom_texture_names
 
 return {

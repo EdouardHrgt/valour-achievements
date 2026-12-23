@@ -1,12 +1,12 @@
 --[[
-	Lit la config et la prépare pour le reste du mod (ne pas modifier).
+	Reads the config and prepares it for the rest of the mod (do not edit).
 
-	Pour chaque série :
-	  series.key      : clé de la statistique suivie ("playtime", "run_time", "potions", "welcome", "meta", "stat:headshots", "kills:elites")
-	  series.tier_ids : ids des paliers, dans l'ordre ("skulls_t01", "skulls_t02", ...)
-	Et une liste plate defs.tiers où chaque palier a :
-	  id, series (la série), index, target (seuil réel, en secondes pour le temps de jeu),
-	  display_target (seuil affiché), name/desc (en + fr), frame (apparence du cadre)
+	For each series:
+	  series.key      : key of the tracked statistic ("playtime", "run_time", "potions", "welcome", "meta", "maps", "stat:headshots", "kills:elites")
+	  series.tier_ids : tier ids, in order ("skulls_t01", "skulls_t02", ...)
+	And a flat list defs.tiers where each tier has:
+	  id, series (the series), index, target (real threshold, in seconds for playtime),
+	  display_target (displayed threshold), name/desc (en + fr), frame (frame appearance)
 ]]
 local mod = get_mod("frames_of_valour")
 local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_config")
@@ -14,10 +14,10 @@ local config = mod:dofile("scripts/mods/frames_of_valour/frames_of_valour_config
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
 	"XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX" }
 
--- 12345 -> "12 345" (fr) ou "12,345" (en)
+-- 12345 -> "12 345" (fr) or "12,345" (en)
 local function format_number(n, separator)
 	if n ~= math.floor(n) then
-		-- Seuil de test fractionnaire (ex : 0.33 h) : 2 décimales.
+		-- Fractional test threshold (e.g. 0.33 h): 2 decimals.
 		local decimal = separator == "," and "." or ","
 		return (string.format("%.2f", n):gsub("0+$", ""):gsub("%.$", ""):gsub("%.", decimal))
 	end
@@ -29,10 +29,10 @@ end
 
 local scale = config.debug_target_scale or 1
 
--- Séparateur des milliers selon la langue (12,345 / 12 345).
+-- Thousands separator by language (12,345 / 12 345).
 local THOUSANDS = { en = ",", fr = " ", ru = " ", zh = "," }
 
--- { en = "...", fr = "..." } avec un suffixe ajouté à chaque langue.
+-- { en = "...", fr = "..." } with a suffix added to each language.
 local function per_language(texts, fn)
 	local out = {}
 
@@ -44,23 +44,23 @@ local function per_language(texts, fn)
 end
 local tiers = {}
 
--- Succès Onslaught : catégorie à part dans le livre, ajoutés à la liste des séries.
+-- Onslaught achievements: separate category in the book, added to the series list.
 for _, series in ipairs(config.onslaught_series or {}) do
 	series.book_category = "onslaught"
 	table.insert(config.series, series)
 end
 
--- Libellé de chaque difficulté Onslaught (identique dans toutes les langues).
-local VARIANT_LABEL = { ons = "C3 Onslaught", onsplus = "C3 Onslaught+", onssquared = "C3 Onslaught²" }
+-- Label of each Onslaught difficulty (same in every language).
+local VARIANT_LABEL = { ons = "C3DWONS", onsplus = "C3DWONS+", onssquared = "C3DWONS²", dutch = "C3DWDUTCH" }
 
--- Une victoire en difficulté plus haute compte aussi pour les plus basses :
--- les descriptions le disent (« ... en C3 Onslaught ou plus »). Ons² est le maximum.
+-- A win in a higher difficulty also counts for the lower ones:
+-- the descriptions say so ("... in C3DWONS or higher"). Dutch Spice is the maximum.
 local OR_HIGHER = { en = " or higher", fr = " ou plus", ru = " или выше", zh = " 或更高" }
 
 local function variant_text(variant, lang)
 	local label = VARIANT_LABEL[variant] or tostring(variant)
 
-	if variant ~= "onssquared" then
+	if variant ~= "dutch" then
 		label = label .. (OR_HIGHER[lang] or OR_HIGHER.en)
 	end
 
@@ -77,17 +77,17 @@ for _, series in ipairs(config.series) do
 	elseif source.kills then
 		series.key = "kills:" .. source.kills
 	elseif source.breeds then
-		series.key = "kills:" .. series.id -- kills de types d'ennemis précis
+		series.key = "kills:" .. series.id -- kills of specific enemy types
 	elseif source.run_time then
-		series.key = "run_time" -- durée de la mission en cours
+		series.key = "run_time" -- duration of the current mission
 	elseif source.potions then
-		series.key = "potions" -- potions de vitesse, force et concentration bues
+		series.key = "potions" -- speed, strength and concentration potions drunk
 	elseif source.welcome then
-		series.key = "welcome" -- offert dès l'installation
+		series.key = "welcome" -- given on install
 	elseif source.meta then
-		series.key = "meta" -- succès final : tous les autres paliers
+		series.key = "meta" -- final achievement: all other tiers
 	elseif source.maps then
-		series.key = "maps" -- toutes ces missions gagnées dans une difficulté Onslaught
+		series.key = "maps" -- all these missions won in an Onslaught difficulty
 	else
 		error("Frames of Valour : série '" .. tostring(series.id) .. "' sans source valide")
 	end
@@ -103,11 +103,11 @@ for _, series in ipairs(config.series) do
 			and config.test_targets[series.id] and config.test_targets[series.id][index]
 
 		if source.maps then
-			target = #source.maps -- toutes les cartes de la série
+			target = #source.maps -- all the maps of the series
 			display_target = target
 		elseif test and source.playtime then
-			target = test * 60 -- minutes -> secondes
-			display_target = test / 60 -- affiché en heures (ex : 0.33)
+			target = test * 60 -- minutes -> seconds
+			display_target = test / 60 -- shown in hours (e.g. 0.33)
 		elseif test and source.run_time then
 			target = test * 60
 			display_target = test
@@ -115,9 +115,9 @@ for _, series in ipairs(config.series) do
 			target = test
 			display_target = test
 		elseif source.playtime then
-			target = display_target * 3600 -- heures -> secondes (pas d'échelle de test)
+			target = display_target * 3600 -- hours -> seconds (no test scaling)
 		elseif source.run_time then
-			target = display_target * 60 -- minutes -> secondes (pas d'échelle de test)
+			target = display_target * 60 -- minutes -> seconds (no test scaling)
 		elseif display_target == 0 then
 			target = 0
 		else
@@ -135,10 +135,10 @@ for _, series in ipairs(config.series) do
 		end
 
 		if source.maps then
-			-- Palier = une difficulté : "Acte I — C3 Onslaught+".
+			-- Tier = one difficulty: "Act I — C3 Onslaught+".
 			name_fn = function(_, text)
 				if single then
-					return text -- un seul palier : toutes difficultés Onslaught
+					return text -- single tier: all Onslaught difficulties
 				end
 				return text .. " — " .. (VARIANT_LABEL[variant] or tostring(variant))
 			end
@@ -160,13 +160,15 @@ for _, series in ipairs(config.series) do
 				frame = tier_config.frame,
 				texture = config.use_custom_textures and tier_config.texture or nil,
 				color = tier_config.color,
-				-- Taille / position d'affichage de TA texture (sinon 126 x 138 standard).
+				-- Display size / position of YOUR texture (otherwise standard 126 x 138).
 				size = tier_config.size,
 				offset = tier_config.offset,
+				-- Level text moved up (+) or down (-) to fall in the frame's plaque.
+				level_offset = tier_config.level_offset,
 				layers = tier_config.layers,
 				layer_colors = tier_config.layer_colors,
-				-- Couches ajoutées (ex : gemmes) : ce sont tes propres images,
-				-- donc seulement si use_custom_textures = true.
+				-- Added layers (e.g. gems): these are your own images,
+				-- so only if use_custom_textures = true.
 				extra_layers = config.use_custom_textures and tier_config.extra_layers or nil,
 			},
 		}
@@ -175,10 +177,10 @@ for _, series in ipairs(config.series) do
 	end
 end
 
--- Succès final : son seuil = nombre de paliers de toutes les autres séries.
+-- Final achievement: its threshold = number of tiers of all the other series.
 do
-	-- Hall of Valour : tous les paliers hors Onslaught.
-	-- Unbroken (meta = "onslaught") : tous les paliers des séries Onslaught.
+	-- Hall of Valour: all tiers except Onslaught.
+	-- Unbroken (meta = "onslaught"): all tiers of the Onslaught series.
 	local others = { main = 0, onslaught = 0 }
 
 	for _, tier in ipairs(tiers) do
@@ -194,7 +196,7 @@ do
 
 		if meta then
 			local count = others[meta == "onslaught" and "onslaught" or "main"]
-			-- Missions à gagner en plus (Unbroken : Skittergate), 1 point chacune.
+			-- Extra missions to win (Unbroken: Skittergate), 1 point each.
 			local extra = tier.series.source.extra_maps and #tier.series.source.extra_maps or 0
 
 			tier.target = count + extra
@@ -208,7 +210,7 @@ end
 
 config.tiers = tiers
 
--- Liste de toutes tes images utilisées (à déclarer à VMF dans _data).
+-- List of all your images in use (to declare to VMF in _data).
 local texture_names, seen = {}, {}
 local function add_texture(name)
 	if name and not seen[name] then
@@ -220,7 +222,7 @@ end
 for _, tier in ipairs(tiers) do
 	add_texture(tier.frame.texture)
 
-	-- Icône d'inventaire : même dessin, réduit avec une marge (sinon il paraît énorme).
+	-- Inventory icon: same drawing, shrunk with a margin (otherwise it looks huge).
 	if tier.frame.texture then
 		add_texture(tier.frame.texture .. "_icon")
 	end

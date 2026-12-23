@@ -118,42 +118,6 @@ fov_sharpshooter_t04_icon = {
 	}
 }
 
-fov_swords_t01 = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t01"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t02 = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t02"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t03 = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t03"
-	}
-	variables = {
-	}
-}
-
 fov_bluemagic_t03_icon = {
 	material_contexts = {
 		surface_material = ""
@@ -197,66 +161,6 @@ fov_rings_t04_icon = {
 	shader = "gui:DIFFUSE_MAP"
 	textures = {
 		diffuse_map = "textures/frames_of_valour/fov_rings_t04_icon"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t01_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t01_icon"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t02_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t02_icon"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t03_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t03_icon"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t04b = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t04b"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t04b_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t04b_icon"
 	}
 	variables = {
 	}
@@ -497,30 +401,6 @@ fov_skulls_bench10_icon = {
 	shader = "gui:DIFFUSE_MAP"
 	textures = {
 		diffuse_map = "textures/frames_of_valour/fov_skulls_bench10_icon"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t05 = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t05"
-	}
-	variables = {
-	}
-}
-
-fov_swords_t05_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_swords_t05_icon"
 	}
 	variables = {
 	}
@@ -1198,78 +1078,6 @@ fov_frenzy_breaker_t03_icon = {
 	}
 }
 
-fov_pig = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_pig"
-	}
-	variables = {
-	}
-}
-
-fov_pig_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_pig_icon"
-	}
-	variables = {
-	}
-}
-
-fov_rat = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_rat"
-	}
-	variables = {
-	}
-}
-
-fov_rat_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_rat_icon"
-	}
-	variables = {
-	}
-}
-
-fov_wolf = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_wolf"
-	}
-	variables = {
-	}
-}
-
-fov_wolf_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_wolf_icon"
-	}
-	variables = {
-	}
-}
-
 fov_desert_t01 = {
 	material_contexts = {
 		surface_material = ""
@@ -1438,54 +1246,6 @@ fov_wyverns_icon = {
 	}
 }
 
-fov_foret = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_foret"
-	}
-	variables = {
-	}
-}
-
-fov_foret_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_foret_icon"
-	}
-	variables = {
-	}
-}
-
-fov_glace = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_glace"
-	}
-	variables = {
-	}
-}
-
-fov_glace_icon = {
-	material_contexts = {
-		surface_material = ""
-	}
-	shader = "gui:DIFFUSE_MAP"
-	textures = {
-		diffuse_map = "textures/frames_of_valour/fov_glace_icon"
-	}
-	variables = {
-	}
-}
-
 fov_crow_t01 = {
 	material_contexts = {
 		surface_material = ""
@@ -1553,6 +1313,198 @@ fov_crow_t03_icon = {
 	shader = "gui:DIFFUSE_MAP"
 	textures = {
 		diffuse_map = "textures/frames_of_valour/fov_crow_t03_icon"
+	}
+	variables = {
+	}
+}
+
+fov_clouds2 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds2"
+	}
+	variables = {
+	}
+}
+
+fov_clouds2_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds2_icon"
+	}
+	variables = {
+	}
+}
+
+fov_clouds1 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds1"
+	}
+	variables = {
+	}
+}
+
+fov_clouds1_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds1_icon"
+	}
+	variables = {
+	}
+}
+
+fov_clouds3 = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds3"
+	}
+	variables = {
+	}
+}
+
+fov_clouds3_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_clouds3_icon"
+	}
+	variables = {
+	}
+}
+
+fov_swred = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swred"
+	}
+	variables = {
+	}
+}
+
+fov_swred_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swred_icon"
+	}
+	variables = {
+	}
+}
+
+fov_swblue = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swblue"
+	}
+	variables = {
+	}
+}
+
+fov_swblue_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swblue_icon"
+	}
+	variables = {
+	}
+}
+
+fov_swgreen = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swgreen"
+	}
+	variables = {
+	}
+}
+
+fov_swgreen_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swgreen_icon"
+	}
+	variables = {
+	}
+}
+
+fov_swwhite = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swwhite"
+	}
+	variables = {
+	}
+}
+
+fov_swwhite_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swwhite_icon"
+	}
+	variables = {
+	}
+}
+
+fov_swpurple = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swpurple"
+	}
+	variables = {
+	}
+}
+
+fov_swpurple_icon = {
+	material_contexts = {
+		surface_material = ""
+	}
+	shader = "gui:DIFFUSE_MAP"
+	textures = {
+		diffuse_map = "textures/frames_of_valour/fov_swpurple_icon"
 	}
 	variables = {
 	}

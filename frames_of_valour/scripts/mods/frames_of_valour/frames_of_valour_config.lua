@@ -2,56 +2,56 @@
 	=====================================================================
 	  FRAMES OF VALOUR - CONFIGURATION
 	=====================================================================
-	C'est LE fichier à modifier pour ajouter / changer des succès et
-	des cadres. Pas besoin de toucher au reste du code pour ça.
+	This is THE file to edit to add / change achievements and
+	frames. No need to touch the rest of the code for that.
 
-	Rappels Lua :
-	  - les commentaires commencent par deux tirets (ou bloc multi-lignes comme celui-ci)
-	  - une "table" s'écrit entre accolades { ... }, comme un objet JSON
-	  - chaque élément d'une liste se termine par une virgule
+	Lua reminders:
+	  - comments start with two dashes (or a multi-line block like this one)
+	  - a "table" is written between braces { ... }, like a JSON object
+	  - each item of a list ends with a comma
 ]]
 
--- Taille / position de chaque cadre : réglées pour qu'il ne reste aucun vide
--- autour du portrait (forme d'écu : coins du haut arrondis, bas en pointe).
--- Pour agrandir ou réduire un cadre, multiplie ses 3 nombres (taille x, taille y,
--- décalage) par le même facteur (ex : x1.1 = 10 % plus grand).
+-- Size / position of each frame: tuned so that no gap is left
+-- around the portrait (shield shape: rounded top corners, pointed bottom).
+-- To make a frame bigger or smaller, multiply its 3 numbers (size x, size y,
+-- offset) by the same factor (e.g. x1.1 = 10% bigger).
 local RINGS_SIZE = { 149, 144 }
-local RINGS_OFFSET = { 0, -63, 0 } -- relevé de 8 px (plus de tête, moins de corps)
+local RINGS_OFFSET = { 0, -63, 0 } -- raised by 8 px (more head, less body)
 
 return {
-	-- ===================== OPTIONS DE TEST =====================
-	-- true = tous les paliers sont débloqués (pour voir les cadres tout de suite).
+	-- ===================== TEST OPTIONS =====================
+	-- true = all tiers are unlocked (to see the frames right away).
 	debug_unlock_all = false,
 
-	-- Multiplie TOUS les seuils (sauf le temps de jeu). 1 = normal.
-	-- Ex : 0.01 -> 5000 headshots deviennent 50, pour tester le comptage en 1 partie.
+	-- Multiplies ALL thresholds (except playtime). 1 = normal.
+	-- E.g. 0.01 -> 5000 headshots become 50, to test counting in 1 game.
 	debug_target_scale = 1,
 
-	-- true = écrit dans le journal du jeu (console_logs) chaque écran qui crée un
-	-- portrait, pour trouver les écrans à adapter (ex : fin de Weave). À remettre à false.
+	-- true = writes to the game's log (console_logs) every screen that creates a
+	-- portrait, to find the screens to adapt (e.g. Weave end). Set back to false.
 	debug_log_portraits = false,
 
-	-- true = les paliers qui ont une `texture` l'utilisent (tes propres images).
-	-- false = tous les paliers utilisent leur cadre provisoire `frame` (cadres du jeu).
+	-- true = tiers that have a `texture` use it (your own images).
+	-- false = all tiers use their placeholder `frame` (game frames).
 	use_custom_textures = true,
-	-- true = commandes de développement disponibles : /valour_preview,
-	-- /valour_list_frames, /valour_debug_kills. false = seulement /valour.
+	-- true = development commands available: /valour_preview,
+	-- /valour_list_frames, /valour_debug_kills. false = only /valour.
 	debug_commands = true,
 
-	-- TEST : true = écrit dans le log la détection Onslaught / Onslaught Plus et
-	-- l'origine des victoires (vraie fin ou /win). false pour publier.
+	-- TEST: true = writes the Onslaught / Onslaught Plus detection and
+	-- the origin of victories (real end or /win) to the log. false to publish.
 	debug_difficulty_probe = true,
 
-	-- ⚠ Avant de publier : debug_unlock_all = false, debug_target_scale = 1,
-	--   debug_test_targets = false, debug_log_portraits = false et debug_commands = false.
+	-- ⚠ Before publishing: debug_unlock_all = false, debug_target_scale = 1,
+	--   debug_test_targets = false, debug_log_portraits = false and debug_commands = false.
 
-	-- true = remplace les seuils par ceux de `test_targets` ci-dessous (test en jeu
-	-- en 1 ou 2 parties), et active la commande /valour_reset (remise à zéro).
-	-- Les séries / paliers absents de la liste gardent leurs seuils normaux.
+	-- true = replaces the thresholds with those of `test_targets` below (in-game test
+	-- in 1 or 2 games), and enables the /valour_reset command (reset).
+	-- Series / tiers missing from the list keep their normal thresholds.
 	debug_test_targets = false,
 
-	-- Seuils de test, par id de série, dans l'ordre des paliers.
-	-- Temps de jeu (veteran) et durée de mission (touch_some_grass) : en MINUTES.
+	-- Test thresholds, by series id, in tier order.
+	-- Playtime (veteran) and mission duration (touch_some_grass): in MINUTES.
 	test_targets = {
 		veteran = { 20, 40, 60, 75 },
 		sigmars_hand = { 100, 200, 300, 500 },
@@ -69,8 +69,8 @@ return {
 		frenzy_breaker = { 3, 6, 10 },
 	},
 
-	-- Types de monstres comptés dans la catégorie "monsters".
-	-- (Élites et spéciaux : mêmes listes que le tableau des scores du jeu.)
+	-- Monster types counted in the "monsters" category.
+	-- (Elites and specials: same lists as the game's scoreboard.)
 	monster_breeds = {
 		"skaven_rat_ogre",
 		"skaven_stormfiend",
@@ -79,9 +79,9 @@ return {
 		"beastmen_minotaur",
 	},
 
-	-- Seigneurs (boss de fin de niveau). Noms VÉRIFIÉS en jeu (/valour_debug_kills, 15/12/2026).
-	-- Un combat ne doit compter qu'une fois : on ignore les secondes formes / montures
-	-- (chaos_spawn_exalted_champion_norsca = Naglfahr transformé, skaven_stormfiend_boss = monture de Rasknitt).
+	-- Lords (end-of-level bosses). Names CHECKED in game (/valour_debug_kills, 15/12/2026).
+	-- A fight must only count once: second forms / mounts are ignored
+	-- (chaos_spawn_exalted_champion_norsca = transformed Naglfahr, skaven_stormfiend_boss = Rasknitt's mount).
 	lord_breeds = {
 		"skaven_storm_vermin_warlord",        -- Skarrik Spinemanglr (Into the Nest)
 		"skaven_grey_seer",                   -- Rasknitt (Skittergate)
@@ -92,71 +92,71 @@ return {
 	},
 
 	--[[
-		===================== SUCCÈS =====================
-		Chaque entrée est une SÉRIE de 1 à N paliers. Chaque palier = un cadre.
-		Dans le menu F4, le joueur choisit la série ; le palier le plus haut
-		débloqué s'affiche automatiquement.
+		===================== ACHIEVEMENTS =====================
+		Each entry is a SERIES of 1 to N tiers. Each tier = one frame.
+		In the F4 menu, the player picks the series; the highest unlocked
+		tier is displayed automatically.
 
-		  id      : identifiant unique (minuscules, chiffres, _). NE PLUS LE CHANGER
-		            après publication (sinon les joueurs perdent leur progression).
-		  scope   : "personal" -> cumul du joueur, sur toutes ses parties
-		            "team_run" -> total de TOUTE l'équipe pendant UNE seule mission
-		  source  : ce qui est compté
-		            { playtime = true }       temps en mission hors Keep (seuils en HEURES)
-		            { stat = "headshots" }    coups à la tête
-		            { stat = "damage_taken" } dégâts subis
-		            { stat = "revives" }      relevés (le joueur qui relève)
-		            { stat = "saves" }        sauvetages (libérer un allié d'un spécial)
-		            { stat = "kills_melee" }  kills au corps à corps
-		            { stat = "kills_ranged" } kills à distance
-		            { kills = "elites" }      kills d'élites ("specials", "monsters", "lords", "total")
-		            { breeds = { "chaos_warrior", ... } } kills de ces types d'ennemis précis
-		            team = true (dans source) : compte aussi les kills de toute l'équipe,
-		                                      dans les missions où le joueur est présent
-		  require_victory : (team_run) validé seulement en fin de mission GAGNÉE
-		  at_most : (team_run) le succès est obtenu si la valeur est INFÉRIEURE OU
-		            ÉGALE au seuil en fin de mission gagnée (ex : 0 relevé)
-		  name    : nom de la série (le numéro I, II, III... est ajouté s'il y a
-		            plusieurs paliers)
-		  desc    : description ; %s est remplacé par le seuil du palier
-		  icon    : (optionnel) icône dans le livre des succès du Keep (une icône de
-		            succès officiel, ex : "achievement_trophy_skaven_stormfiend_1").
-		            Par défaut : un trophée selon le rang du palier.
-		  tiers   : la liste des paliers, du plus facile au plus dur
-		            target  = seuil
-		            frame   = cadre PROVISOIRE du jeu (frame_0001 ... frame_0102)
-		            texture = (optionnel) ta propre image, utilisée si use_custom_textures = true
-		            size / offset = (optionnel) taille d'affichage et position de cette image
-		                      (par défaut 126 x 138, comme les cadres du jeu)
-		            color   = (optionnel) teinte {alpha, rouge, vert, bleu} appliquée à tout le cadre
-		            layers  = (optionnel) numéros des couches du cadre du jeu à garder, ex : { 1, 4 }
-		                      (beaucoup de cadres officiels sont faits de plusieurs couches :
-		                      cadre, lueur, lune... voir ui_player_portrait_frame_settings.lua)
-		            layer_colors = (optionnel) teinte par couche, ex : { [4] = {255, 255, 90, 90} }
-		                      (numéros = ceux du cadre d'origine)
-		            extra_layers = (optionnel) couches ajoutées par-dessus, avec tes propres
-		                      images : { { texture = "...", size = {w, h}, offset = {x, y, 0} } }.
-		                      Nécessite use_custom_textures = true.
+		  id      : unique identifier (lowercase, digits, _). NEVER CHANGE IT
+		            after release (otherwise players lose their progress).
+		  scope   : "personal" -> player's total, across all their games
+		            "team_run" -> total of the WHOLE team during ONE single mission
+		  source  : what is counted
+		            { playtime = true }       time in missions outside the Keep (thresholds in HOURS)
+		            { stat = "headshots" }    headshots
+		            { stat = "damage_taken" } damage taken
+		            { stat = "revives" }      revives (the player who revives)
+		            { stat = "saves" }        saves (freeing an ally from a special)
+		            { stat = "kills_melee" }  melee kills
+		            { stat = "kills_ranged" } ranged kills
+		            { kills = "elites" }      elite kills ("specials", "monsters", "lords", "total")
+		            { breeds = { "chaos_warrior", ... } } kills of these specific enemy types
+		            team = true (in source) : also counts the kills of the whole team,
+		                                      in the missions the player is in
+		  require_victory : (team_run) only validated at the end of a WON mission
+		  at_most : (team_run) the achievement is earned if the value is LOWER THAN OR
+		            EQUAL TO the threshold at the end of a won mission (e.g. 0 revives)
+		  name    : series name (the number I, II, III... is added if there are
+		            several tiers)
+		  desc    : description; %s is replaced by the tier threshold
+		  icon    : (optional) icon in the Keep's achievements book (an official
+		            achievement icon, e.g. "achievement_trophy_skaven_stormfiend_1").
+		            Default: a trophy based on the tier rank.
+		  tiers   : the list of tiers, from easiest to hardest
+		            target  = threshold
+		            frame   = PLACEHOLDER game frame (frame_0001 ... frame_0102)
+		            texture = (optional) your own image, used if use_custom_textures = true
+		            size / offset = (optional) display size and position of this image
+		                      (default 126 x 138, like the game frames)
+		            color   = (optional) tint {alpha, red, green, blue} applied to the whole frame
+		            layers  = (optional) numbers of the game frame layers to keep, e.g. { 1, 4 }
+		                      (many official frames are made of several layers:
+		                      frame, glow, moon... see ui_player_portrait_frame_settings.lua)
+		            layer_colors = (optional) tint per layer, e.g. { [4] = {255, 255, 90, 90} }
+		                      (numbers = those of the original frame)
+		            extra_layers = (optional) layers added on top, with your own
+		                      images: { { texture = "...", size = {w, h}, offset = {x, y, 0} } }.
+		                      Requires use_custom_textures = true.
 
-		Astuce : en jeu, tape /valour_preview <nom_du_cadre> pour voir n'importe quel
-		cadre du jeu ou palier du mod sur ton portrait (ex : /valour_preview frame_season_04_tier_2).
+		Tip: in game, type /valour_preview <frame_name> to see any game
+		frame or mod tier on your portrait (e.g. /valour_preview frame_season_04_tier_2).
 
-		Exemple de série construite à partir d'UN cadre du jeu : "veteran" ci-dessous,
-		basée sur frame_geheimnisnacht_03 (couche 1 = cadre, 2 et 3 = lueur, 4 = lune).
+		Example of a series built from ONE game frame: "veteran" below,
+		based on frame_geheimnisnacht_03 (layer 1 = frame, 2 and 3 = glow, 4 = moon).
 	]]
 	series = {
-		-- Récapitulatif : voir achievs_tiers.txt à la racine du projet.
-		-- ===================== PERSONNELS (victoire ou défaite) =====================
+		-- Overview: see the Workshop description (workshop_description.txt at the project root).
+		-- ===================== PERSONAL (win or loss) =====================
 		{
-			-- Offert dès l'installation du mod : une récompense tout de suite.
+			-- Given as soon as the mod is installed: an immediate reward.
 			id = "valorous_welcome",
 			scope = "personal",
-			book_group = "valour", -- même sous-catégorie du livre que Hall of Valour (limite : 11)
+			book_group = "valour", -- same book subcategory as Hall of Valour (limit: 11)
 			source = { welcome = true },
 			name = { en = "Valorous Welcome", fr = "Accueil valeureux", ru = "Доблестное приветствие", zh = "英勇的欢迎" },
 			desc = { en = "Install Valour Achievements.", fr = "Installer Valour Achievements.", ru = "Установить Valour Achievements.", zh = "安装 Valour Achievements。" },
 			tiers = {
-				{ target = 0, frame = "frame_0027", texture = "fov_wolves_t01", size = { 138, 119 }, offset = { 0, -54, 0 } }, -- loups gris-bleu, anneau or
+				{ target = 0, frame = "frame_0027", texture = "fov_wolves_t01", size = { 138, 119 }, offset = { 0, -54, 0 } }, -- blue-grey wolves, gold ring
 			},
 		},
 		{
@@ -165,23 +165,23 @@ return {
 			source = { playtime = true },
 			name = { en = "Veteran of the Modded Realm", fr = "Vétéran du royaume moddé", ru = "Ветеран мира модов", zh = "模组领域老兵" },
 			desc = { en = "Spend %s hours in missions.", fr = "Passer %s heures en mission.", ru = "Провести %s ч в миссиях.", zh = "在任务中度过 %s 小时。" },
-			-- Cadres « épées » : cuivre (1 h, pour accrocher les nouveaux joueurs), vert, bleu, rouge, puis or.
-			-- Sans use_custom_textures : cadres de la Geheimnisnacht.
+			-- Crystal swords frames: white (1 h, to hook new players), green, blue, purple, then red.
+			-- Without use_custom_textures: Geheimnisnacht frames.
 			tiers = {
-				{ target = 1,   frame = "frame_0028", texture = "fov_swords_t05", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 5,   frame = "frame_geheimnisnacht_03", layers = { 1 }, texture = "fov_swords_t01", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 25,  frame = "frame_geheimnisnacht_03", layers = { 1, 4 }, texture = "fov_swords_t02", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 50,  frame = "frame_geheimnisnacht_03", texture = "fov_swords_t04b", size = { 152, 158 }, offset = { 0, -78, 0 } },
-				{ target = 100, frame = "frame_geheimnisnacht_04", texture = "fov_swords_t03", size = { 152, 158 }, offset = { 0, -78, 0 } },
+				{ target = 1,   frame = "frame_0028", texture = "fov_swwhite", size = { 106.2, 140.7 }, offset = { 0, -64.7, 0 } },
+				{ target = 5,   frame = "frame_geheimnisnacht_03", layers = { 1 }, texture = "fov_swgreen", size = { 106.2, 140.7 }, offset = { 0, -64.7, 0 } },
+				{ target = 25,  frame = "frame_geheimnisnacht_03", layers = { 1, 4 }, texture = "fov_swblue", size = { 105.5, 140.7 }, offset = { 0, -64.7, 0 } },
+				{ target = 50,  frame = "frame_geheimnisnacht_03", texture = "fov_swpurple", size = { 105.8, 140.7 }, offset = { 0, -64.7, 0 } },
+				{ target = 100, frame = "frame_geheimnisnacht_04", texture = "fov_swred", size = { 105.2, 140.4 }, offset = { 0, -64.5, 0 } },
 			},
 		},
 		{
 			id = "sigmars_hand",
 			scope = "personal",
-			source = { kills = "total" }, -- tous les kills (corps à corps, distance, capacités...)
+			source = { kills = "total" }, -- all kills (melee, ranged, abilities...)
 			name = { en = "Sigmar's Hand", fr = "Main de Sigmar", ru = "Длань Зигмара", zh = "西格玛之手" },
 			desc = { en = "Kill %s enemies.", fr = "Tuer %s ennemis.", ru = "Убить %s врагов.", zh = "击杀 %s 名敌人。" },
-			-- Série « crânes » retouchée (planche Skulls_bench, runes et ailes dorées), texture en 2x.
+			-- Reworked "skulls" series (Skulls_bench sheet, runes and golden wings), 2x texture.
 			tiers = {
 				{ target = 5000, frame = "frame_0001", texture = "fov_skulls_bench01", size = { 123, 125 }, offset = { 0, -60, 0 } },
 				{ target = 10000, frame = "frame_0002", texture = "fov_skulls_bench02", size = { 130, 138 }, offset = { 0, -60, 0 } },
@@ -201,7 +201,7 @@ return {
 			source = { stat = "headshots" },
 			name = { en = "Skull Collector", fr = "Collectionneur de crânes", ru = "Собиратель черепов", zh = "颅骨收藏家" },
 			desc = { en = "Land %s headshots.", fr = "Réussir %s headshots.", ru = "Сделать %s попаданий в голову.", zh = "完成 %s 次爆头。" },
-			-- Anneaux II, III et IV (l'anneau I, trop fin, n'est plus utilisé).
+			-- Rings II, III and IV (ring I, too thin, is no longer used).
 			tiers = {
 				{ target = 5000,  frame = "frame_0018", texture = "fov_rings_t02", size = { 158, 153 }, offset = { 0, -65, 0 } },
 				{ target = 15000, frame = "frame_0019", texture = "fov_rings_t03", size = RINGS_SIZE, offset = RINGS_OFFSET },
@@ -214,7 +214,7 @@ return {
 			source = { stat = "kills_ranged" },
 			name = { en = "Sharpshooter", fr = "Fine gâchette", ru = "Меткий стрелок", zh = "神射手" },
 			desc = { en = "Kill %s enemies at range.", fr = "Tuer %s ennemis à distance.", ru = "Убить %s врагов в дальнем бою.", zh = "远程击杀 %s 名敌人。" },
-			-- Anneaux de pierre runiques : runes vertes, bleues, dorées puis rouges.
+			-- Runic stone rings: green, blue, gold then red runes.
 			tiers = {
 				{ target = 5000,  frame = "frame_0014", texture = "fov_sharpshooter_t01", size = { 130, 130 }, offset = { 0, -62, 0 } },
 				{ target = 10000, frame = "frame_0015", texture = "fov_bluemagic_t03", size = { 140, 150 }, offset = { 0, -72, 0 } },
@@ -224,12 +224,12 @@ return {
 		},
 		{
 			id = "elite_breakers",
-			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			book_group = "elites", -- one "Elites" subcategory in the book (limit: 11)
 			scope = "personal",
 			source = { kills = "elites" },
 			name = { en = "Elite Breaker", fr = "Briseur d'élite", ru = "Сокрушитель элиты", zh = "精英粉碎者" },
 			desc = { en = "Kill %s elites.", fr = "Tuer %s élites.", ru = "Убить %s элитных врагов.", zh = "击杀 %s 名精英敌人。" },
-			-- Anneaux arcaniques verts (t1 pinceau, t2 et t3 runiques).
+			-- Green arcane rings (t1 brush, t2 and t3 runic).
 			tiers = {
 				{ target = 2000,  frame = "frame_0024", texture = "fov_arcane_green_t01", size = { 113.5, 126 }, offset = { 0, -61.5, 0 } },
 				{ target = 10000, frame = "frame_0025", texture = "fov_arcane_green_t02", size = { 128, 133 }, offset = { 0, -64.5, 0 } },
@@ -254,7 +254,7 @@ return {
 			source = { kills = "monsters" },
 			name = { en = "Monster Slayer", fr = "Tueur de monstres", ru = "Истребитель чудовищ", zh = "怪物杀手" },
 			desc = { en = "Kill %s monsters (killing blow).", fr = "Tuer %s monstres (coup fatal).", ru = "Убить %s чудовищ (добивающий удар).", zh = "对 %s 只怪物造成致命一击。" },
-			-- Anneaux arcaniques bleus (t1 pinceau, t2 et t3 runiques).
+			-- Blue arcane rings (t1 brush, t2 and t3 runic).
 			tiers = {
 				{ target = 5,  frame = "frame_0029", texture = "fov_arcane_blue_t01", size = { 114.5, 126 }, offset = { 0, -60.5, 0 } },
 				{ target = 25, frame = "frame_0036", texture = "fov_arcane_blue_t02", size = { 128, 133 }, offset = { 0, -64.5, 0 } },
@@ -262,25 +262,25 @@ return {
 			},
 		},
 		{
-			-- Tout seigneur tué par l'équipe pendant une mission du joueur compte
-			-- (le coup fatal est trop aléatoire sur un seigneur).
+			-- Every lord killed by the team during the player's mission counts
+			-- (the killing blow on a lord is too random).
 			id = "lord_slayer",
 			scope = "personal",
 			source = { kills = "lords", team = true },
 			name = { en = "Lord Slayer", fr = "Tueur de seigneurs", ru = "Убийца лордов", zh = "领主杀手" },
 			desc = { en = "Defeat %s lords with your team.", fr = "Vaincre %s seigneurs avec ton équipe.", ru = "Победить %s лордов вместе с командой.", zh = "与队友一起击败 %s 名领主。" },
 			tiers = {
-				{ target = 10, frame = "frame_0032", texture = "fov_drakes", size = { 124, 140 }, offset = { 0, -64, 0 } }, -- drakes de pierre
+				{ target = 10, frame = "frame_0032", texture = "fov_drakes", size = { 124, 140 }, offset = { 0, -64, 0 } }, -- stone drakes
 			},
 		},
 		{
 			id = "guardian_angel",
 			scope = "personal",
-			-- Potions bues : vitesse, force, concentration (pas les potions de soin).
+			-- Potions drunk: speed, strength, concentration (not healing potions).
 			source = { potions = true },
 			name = { en = "Happy Hour", fr = "Happy Hour", ru = "Счастливый час", zh = "欢乐时光" },
 			desc = { en = "Drink %s Strength, Speed or Concentration potions.", fr = "Boire %s potions de force, de vitesse ou de concentration.", ru = "Выпить %s зелий силы, скорости или концентрации.", zh = "喝下 %s 瓶力量、速度或专注药水。" },
-			-- Série « tank ».
+			-- "Tank" series.
 			tiers = {
 				{ target = 15, frame = "frame_0006", texture = "fov_guardian_t01", size = { 114, 146 }, offset = { 0, -72.0, 0 } },
 				{ target = 35, frame = "frame_0007", texture = "fov_guardian_t02", size = { 114, 146 }, offset = { 0, -71.5, 0 } },
@@ -288,11 +288,11 @@ return {
 			},
 		},
 
-		-- ===================== ENNEMIS PRÉCIS (en test) =====================
+		-- ===================== SPECIFIC ENEMIES (testing) =====================
 		{
-			-- Guerriers du Chaos (sans les Rotshields, qui ont leur propre succès).
+			-- Chaos Warriors (without Rotshields, which have their own achievement).
 			id = "warriors_bane",
-			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			book_group = "elites", -- one "Elites" subcategory in the book (limit: 11)
 			scope = "personal",
 			source = { breeds = { "chaos_warrior" } },
 			name = { en = "Warrior's Bane", fr = "Fléau des guerriers", ru = "Гроза воинов", zh = "勇士克星" },
@@ -306,7 +306,7 @@ return {
 		{
 			-- Rotshields (chaos_bulwark).
 			id = "shieldbreaker",
-			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			book_group = "elites", -- one "Elites" subcategory in the book (limit: 11)
 			scope = "personal",
 			source = { breeds = { "chaos_bulwark" } },
 			name = { en = "Shieldbreaker", fr = "Brise-boucliers", ru = "Сокрушитель щитов", zh = "破盾者" },
@@ -318,9 +318,9 @@ return {
 			},
 		},
 		{
-			-- Vermines de choc : normales, à bouclier et de patrouille (pas les chefs).
+			-- Stormvermin: regular, shielded and patrol (not the leaders).
 			id = "vermin_sweeper",
-			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			book_group = "elites", -- one "Elites" subcategory in the book (limit: 11)
 			scope = "personal",
 			source = { breeds = { "skaven_storm_vermin", "skaven_storm_vermin_with_shield", "skaven_storm_vermin_commander" } },
 			name = { en = "Vermin Sweeper", fr = "Balayeur de vermine", ru = "Чистильщик паразитов", zh = "清剿鼠人" },
@@ -332,9 +332,9 @@ return {
 			},
 		},
 		{
-			-- Berserkers : Sauvages du Chaos (chaos_berzerker) et Moines de la peste.
+			-- Berserkers: Chaos Savages (chaos_berzerker) and Plague Monks.
 			id = "frenzy_breaker",
-			book_group = "elites", -- une sous-catégorie « Élites » dans le livre (limite : 11)
+			book_group = "elites", -- one "Elites" subcategory in the book (limit: 11)
 			scope = "personal",
 			source = { breeds = { "chaos_berzerker", "skaven_plague_monk" } },
 			name = { en = "Frenzy Breaker", fr = "Briseur de frénésie", ru = "Укротитель ярости", zh = "狂怒终结者" },
@@ -346,9 +346,9 @@ return {
 			},
 		},
 
-		-- ===================== UNE SEULE MISSION GAGNÉE =====================
+		-- ===================== A SINGLE WON MISSION =====================
 		{
-			-- Un seul palier : gagner une mission qui a duré plus d'une heure.
+			-- A single tier: win a mission that lasted more than one hour.
 			id = "touch_some_grass",
 			scope = "team_run",
 			source = { run_time = true },
@@ -361,14 +361,14 @@ return {
 				zh = "赢得一场持续超过 %s 分钟的任务。",
 			},
 			tiers = {
-				{ target = 60, frame = "frame_0030", texture = "fov_lions_t01", size = { 139, 119 }, offset = { 0, -54, 0 } }, -- lions blancs, anneau or
+				{ target = 60, frame = "frame_0030", texture = "fov_lions_t01", size = { 139, 119 }, offset = { 0, -54, 0 } }, -- white lions, gold ring
 			},
 		},
 
-		-- ===================== SUCCÈS FINAL =====================
+		-- ===================== FINAL ACHIEVEMENT =====================
 		{
-			-- Se débloque quand tous les autres paliers du mod sont obtenus.
-			-- Le seuil (nombre de paliers) est calculé automatiquement.
+			-- Unlocks when all the other tiers of the mod are earned.
+			-- The threshold (number of tiers) is computed automatically.
 			id = "hall_of_valour",
 			scope = "personal",
 			book_group = "valour",
@@ -381,18 +381,19 @@ return {
 				zh = "完成所有其他 Valour 成就（共 %s 个等级）。",
 			},
 			tiers = {
-				{ target = 0, frame = "frame_0031", texture = "fov_bear", size = { 124, 145 }, offset = { 0, -68, 0 } }, -- tête d'ours blanc
+				{ target = 0, frame = "frame_0031", texture = "fov_bear", size = { 124, 145 }, offset = { 0, -68, 0 } }, -- white bear head
 			},
 		},
 	},
 
 	-- ===================== ONSLAUGHT (TEST) =====================
-	-- Catégorie à part dans le livre. Un palier par difficulté : C3 Onslaught (t1),
-	-- C3 Onslaught+ (t2), C3 Onslaught² (t3). Une victoire en difficulté plus haute
-	-- valide aussi les plus basses. Cadres = PROVISOIRES (cadres à l'essai réutilisés).
-	-- Une victoire compte seulement si : vraie fin de mission (pas /win), au moins
-	-- min_team_kills ennemis tués par l'équipe et min_minutes minutes de mission.
-	onslaught = { min_team_kills = 600, min_minutes = 9 },
+	-- Separate category in the book. One tier per difficulty: C3 Onslaught (t1),
+	-- C3 Onslaught+ (t2), C3 Onslaught² (t3). A win in a higher difficulty
+	-- also counts for the lower ones. Frames = PLACEHOLDERS (reused test frames).
+	-- A win only counts if: real mission end (not /win), at least
+	-- min_team_kills enemies killed by the team and min_minutes minutes of mission.
+	-- TEST VALUES: put back 1000 kills and 9 minutes before publishing.
+	onslaught = { min_team_kills = 20, min_minutes = 3 },
 
 	onslaught_series = {
 		{
@@ -409,7 +410,7 @@ return {
 			tiers = {
 				{ variant = "ons", frame = "frame_0050", texture = "fov_desert_t01", size = { 110.3, 142 }, offset = { 0, -56.25, 0 } },
 				{ variant = "onsplus", frame = "frame_0051", texture = "fov_desert_t02", size = { 112.3, 142 }, offset = { 0, -56.5, 0 } },
-				{ variant = "onssquared", frame = "frame_0052", texture = "fov_desert_t03", size = { 111.4, 138 }, offset = { 0, -59.25, 0 } },
+				{ variant = "dutch", frame = "frame_0052", texture = "fov_desert_t03", size = { 111.4, 138 }, offset = { 0, -59.25, 0 } },
 			},
 		},
 		{
@@ -426,7 +427,7 @@ return {
 			tiers = {
 				{ variant = "ons", frame = "frame_0053", texture = "fov_torii_t01", size = { 124.1, 130 }, offset = { 0, -59.5, 0 } },
 				{ variant = "onsplus", frame = "frame_0054", texture = "fov_torii_t02", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
-				{ variant = "onssquared", frame = "frame_0055", texture = "fov_torii_t03", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
+				{ variant = "dutch", frame = "frame_0055", texture = "fov_torii_t03", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
 			},
 		},
 		{
@@ -443,21 +444,52 @@ return {
 			tiers = {
 				{ variant = "ons", frame = "frame_0056", texture = "fov_crow_t01", size = { 109.7, 118 }, offset = { 0, -55.5, 0 } },
 				{ variant = "onsplus", frame = "frame_0057", texture = "fov_crow_t02", size = { 109.7, 113 }, offset = { 0, -52.5, 0 } },
-				{ variant = "onssquared", frame = "frame_0058", texture = "fov_crow_t03", size = { 114.4, 117 }, offset = { 0, -58.25, 0 } },
+				{ variant = "dutch", frame = "frame_0058", texture = "fov_crow_t03", size = { 114.4, 117 }, offset = { 0, -58.25, 0 } },
 			},
 		},
 		{
-			-- Succès final de l'onglet Onslaught Vanquisher : tous ses autres paliers.
+			-- Every campaign mission outside acts I-III (DLC and events),
+			-- except the Prologue, Skittergate and Fortunes of War.
+			id = "ons_dlc",
+			scope = "personal",
+			source = { maps = {
+				"magnus", "cemetery", "forest_ambush",
+				"dlc_bogenhafen_slum", "dlc_bogenhafen_city",
+				"crater",
+				"dlc_portals", "dlc_bastion", "dlc_castle",
+				"dlc_dwarf_interior", "dlc_dwarf_exterior", "dlc_dwarf_beacons", "dlc_dwarf_whaling",
+				"dlc_celebrate_crawl", "dlc_dwarf_fest",
+				"dlc_wizards_trail", "dlc_wizards_tower",
+				"dlc_termite_1", "dlc_termite_2", "dlc_termite_3",
+				"dlc_reikwald_river",
+			} },
+			-- Left column of the book: "DLC" (like "Act I"...); right side: book name.
+			book_name = { en = "DLC", fr = "DLC", ru = "DLC", zh = "DLC" },
+			name = { en = "Tryhard", fr = "Tryhard", ru = "Трайхардер", zh = "肝帝" },
+			desc = {
+				en = "Win every DLC and event mission in %s.",
+				fr = "Gagner toutes les missions de DLC et d'événement en %s.",
+				ru = "Выиграть все миссии DLC и событий в режиме %s.",
+				zh = "在 %s 下赢得所有 DLC 和活动任务。",
+			},
+			tiers = {
+				{ variant = "ons", frame = "frame_0061", texture = "fov_clouds1", size = { 96.7, 119.7 }, offset = { 0, -55.3, 0 }, level_offset = 9.5 },
+				{ variant = "onsplus", frame = "frame_0062", texture = "fov_clouds2", size = { 105.2, 119.7 }, offset = { 0, -55.3, 0 }, level_offset = 9.5 },
+				{ variant = "dutch", frame = "frame_0063", texture = "fov_clouds3", size = { 104.4, 119.7 }, offset = { 0, -55.3, 0 }, level_offset = 9.5 },
+			},
+		},
+		{
+			-- Final achievement of the Onslaught Vanquisher tab: all its other tiers.
 			id = "ons_unbroken",
 			scope = "personal",
-			-- + gagner Skittergate dans n'importe quelle difficulté Onslaught.
+			-- + win Skittergate in any Onslaught difficulty.
 			source = { meta = "onslaught", extra_maps = { "skittergate" } },
-			name = { en = "Unbroken", fr = "Inébranlable", ru = "Несломленный", zh = "不屈者" },
+			name = { en = "Tide-breaker", fr = "Brise-Marée", ru = "Сокрушитель Волны", zh = "破潮者" },
 			desc = {
-				en = "Complete every other Onslaught Vanquisher achievement (%s tiers) and win Skittergate in C3 Onslaught or higher.",
-				fr = "Compléter tous les autres succès Onslaught Vanquisher (%s paliers) et gagner Skittergate en C3 Onslaught ou plus.",
-				ru = "Выполнить все остальные достижения Onslaught Vanquisher (ступеней: %s) и выиграть Skittergate в режиме C3 Onslaught или выше.",
-				zh = "完成所有其他 Onslaught Vanquisher 成就（共 %s 个等级），并在 C3 Onslaught 或更高难度下赢得 Skittergate。",
+				en = "Complete every other Onslaught Vanquisher achievement (%s tiers) and win Skittergate in C3DWONS or higher.",
+				fr = "Compléter tous les autres succès Onslaught Vanquisher (%s paliers) et gagner Skittergate en C3DWONS ou plus.",
+				ru = "Выполнить все остальные достижения Onslaught Vanquisher (ступеней: %s) и выиграть Skittergate в режиме C3DWONS или выше.",
+				zh = "完成所有其他 Onslaught Vanquisher 成就（共 %s 个等级），并在 C3DWONS 或更高难度下赢得 Skittergate。",
 			},
 			tiers = {
 				{ target = 0, frame = "frame_0060", texture = "fov_wyverns", size = { 116.6, 113 }, offset = { 0, -55.25, 0 } },
@@ -465,30 +497,15 @@ return {
 		},
 	},
 
-	-- ===================== CADRES À L'ESSAI =====================
-	-- Pas liés à un succès : visibles seulement avec /valour_preview test_<id>
-	-- (ex : /valour_preview test_tank_t01). Nécessite use_custom_textures = true.
-	-- Quand un cadre te plaît, dis à quelle série l'attribuer.
+	-- ===================== TEST FRAMES =====================
+	-- Not tied to an achievement: only visible with /valour_preview test_<id>
+	-- (e.g. /valour_preview test_tank_t01). Requires use_custom_textures = true.
+	-- When you like a frame, assign it to a series.
 	test_frames = {
-		-- Vide en version publique (à vider avant upload). Ajouter ici les cadres à essayer avec /valour_preview.
-		{ id = "pig", texture = "fov_pig", size = { 123.4, 145 }, offset = { 0, -63, 0 } },
-		{ id = "rat", texture = "fov_rat", size = { 119.9, 145 }, offset = { 0, -66, 0 } },
-		{ id = "wolf", texture = "fov_wolf", size = { 121.3, 145 }, offset = { 0, -63, 0 } },
-		{ id = "desert_t01", texture = "fov_desert_t01", size = { 110.3, 142 }, offset = { 0, -56.25, 0 } },
-		{ id = "desert_t02", texture = "fov_desert_t02", size = { 112.3, 142 }, offset = { 0, -56.5, 0 } },
-		{ id = "desert_t03", texture = "fov_desert_t03", size = { 111.4, 138 }, offset = { 0, -59.25, 0 } },
-		{ id = "torii_t01", texture = "fov_torii_t01", size = { 124.1, 130 }, offset = { 0, -59.5, 0 } },
-		{ id = "torii_t02", texture = "fov_torii_t02", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
-		{ id = "torii_t03", texture = "fov_torii_t03", size = { 125.8, 132 }, offset = { 0, -60, 0 } },
-		{ id = "wyverns", texture = "fov_wyverns", size = { 116.6, 113 }, offset = { 0, -55.25, 0 } },
-		{ id = "foret", texture = "fov_foret", size = { 119, 113.2 }, offset = { 0, -55.7, 0 } },
-		{ id = "glace", texture = "fov_glace", size = { 116.5, 118 }, offset = { 0, -60.5, 0 } },
-		{ id = "crow_t01", texture = "fov_crow_t01", size = { 109.7, 118 }, offset = { 0, -55.5, 0 } },
-		{ id = "crow_t02", texture = "fov_crow_t02", size = { 109.7, 113 }, offset = { 0, -52.5, 0 } },
-		{ id = "crow_t03", texture = "fov_crow_t03", size = { 114.4, 117 }, offset = { 0, -58.25, 0 } },
+		-- Empty in the public version. Add here the frames to try with /valour_preview.
 	},
 
-	-- Fichiers de matériaux (tes textures), chargés si use_custom_textures = true.
+	-- Material files (your textures), loaded if use_custom_textures = true.
 	custom_materials = {
 		"materials/frames_of_valour/frames",
 	},
