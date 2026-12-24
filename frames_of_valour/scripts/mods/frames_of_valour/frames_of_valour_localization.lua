@@ -359,6 +359,9 @@ local all_texts = {
 		ru = "Катаклизм 2",
 		zh = "灾变 2",
 	},
+	stat_name_diff_ons_ons = { en = "C3DWONS", fr = "C3DWONS", ru = "C3DWONS", zh = "C3DWONS" },
+	stat_name_diff_ons_onsplus = { en = "C3DWONS+", fr = "C3DWONS+", ru = "C3DWONS+", zh = "C3DWONS+" },
+	stat_name_diff_ons_dutch = { en = "C3DWDUTCH", fr = "C3DWDUTCH", ru = "C3DWDUTCH", zh = "C3DWDUTCH" },
 	stat_name_diff_cataclysm_3 = {
 		en = "C3",
 		fr = "C3",

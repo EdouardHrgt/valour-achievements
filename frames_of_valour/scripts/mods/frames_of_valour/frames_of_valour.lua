@@ -859,6 +859,12 @@ local function finish_mission_stats(won)
 
 	run.stats_done = true
 	add_stat((won and "won:" or "lost:") .. (run.difficulty or safe_difficulty()), 1)
+
+	-- Onslaught (Cataclysm 3 + Deathwish): also counted per Onslaught difficulty
+	-- ("ons_ons", "ons_onsplus", "ons_onssquared", "ons_dutch"), same win/loss rules.
+	if (run.difficulty or safe_difficulty()) == "cataclysm_3" and run.ons_variant and run.deathwish then
+		add_stat((won and "won:" or "lost:") .. "ons_" .. run.ons_variant, 1)
+	end
 	save_progress()
 end
 
@@ -2012,7 +2018,7 @@ local BOOK_ONS_CATEGORY = build_book_category(BOOK_ONS_CATEGORY_KEY, "onslaught"
 local STATS_LAYOUT = {
 	-- combat: shown in pairs on the page (2 stats per line, short labels).
 	{ group = "combat", pairs = true, stats = { "melee", "ranged", "elites", "specials", "monsters", "deaths" } },
-	{ group = "missions", stats = { "diff_cataclysm_3", "diff_cataclysm", "diff_hardest" } },
+	{ group = "missions", stats = { "diff_cataclysm", "diff_hardest", "diff_ons_ons", "diff_ons_onsplus", "diff_ons_dutch" } },
 }
 local STAT_PREFIX = "fovstat_"
 
