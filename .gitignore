@@ -1,8 +1,13 @@
-# Only the mod and this README are versioned.
+# Only the mod, this README and the validated spare frames are versioned.
 /*
 !/.gitignore
 !/README.md
 !/frames_of_valour/
+
+# Validated portrait frames not used yet (frames/validés_dispo_pour_usage)
+!/frames/
+/frames/*
+!/frames/valid*/
 
 # VMB build output
 /frames_of_valour/bundleV2/

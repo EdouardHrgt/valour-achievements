@@ -643,8 +643,43 @@ local function is_versus()
 	return mechanism ~= nil and mechanism:current_mechanism_name() == "versus"
 end
 
--- Achievements only count in the campaign (regular missions, including
--- events and deeds): not Versus, Chaos Wastes or Weaves.
+-- Weaves: "ranked" (the numbered Weaves, leaderboard), "quick" (Quick Play
+-- Weaves) or nil (not in a Weave). Same test as the game (WeaveManager.get_scaling_value):
+-- "weave_quick_game" lobby key, or the quick play flag of whoever started the game.
+-- If it can't be read, the Weave is treated as Quick Play (not counted).
+local function weave_kind()
+	local game_mode = Managers.state and Managers.state.game_mode
+	local ok, key = pcall(function()
+		return game_mode:game_mode_key()
+	end)
+
+	if not (ok and key == "weave") then
+		return nil
+	end
+
+	local ok_quick, quick = pcall(function()
+		local lobby = Managers.state.network:lobby()
+
+		if lobby and lobby:lobby_data("weave_quick_game") == "true" then
+			return true
+		end
+
+		return Managers.venture.quickplay:is_quick_game() == true
+	end)
+
+	if ok_quick and quick == false then
+		return "ranked"
+	end
+
+	return "quick"
+end
+
+local function is_weave()
+	return weave_kind() ~= nil
+end
+
+-- Achievements count in the campaign (regular missions, including events
+-- and deeds) and in ranked Weaves: not Versus, Chaos Wastes or Quick Play Weaves.
 local function is_campaign()
 	local mechanism = Managers.mechanism
 
@@ -652,12 +687,9 @@ local function is_campaign()
 		return false
 	end
 
-	local game_mode = Managers.state and Managers.state.game_mode
-	local ok, key = pcall(function()
-		return game_mode:game_mode_key()
-	end)
+	local weave = weave_kind()
 
-	return not (ok and key == "weave")
+	return weave == nil or weave == "ranked"
 end
 
 -- Elites and specials: lists from the end-of-game scoreboard (ScoreboardHelper),
@@ -858,6 +890,12 @@ local function finish_mission_stats(won)
 	end
 
 	run.stats_done = true
+
+	-- Weaves: no win / loss record (the Stats page only counts missions).
+	if run.weave then
+		return
+	end
+
 	add_stat((won and "won:" or "lost:") .. (run.difficulty or safe_difficulty()), 1)
 
 	-- Onslaught (Cataclysm 3 + Deathwish): also counted per Onslaught difficulty
@@ -1132,7 +1170,7 @@ mod:network_register("fov_ons_mode", function(sender_peer_id, level, variant)
 	ons_received = { level = level, variant = variant }
 
 	-- Mission already started on our side without a tag seen: we use the host's.
-	if run.stats_mission and run.difficulty == "cataclysm_3" and not run.ons_variant and level == current_level_key() then
+	if run.stats_mission and run.difficulty == "cataclysm_3" and not run.weave and not run.ons_variant and level == current_level_key() then
 		run.ons_variant = variant
 	end
 end)
@@ -1167,8 +1205,9 @@ mod.update = function(dt)
 	if not run.stats_mission then
 		run.stats_mission = true
 		run.difficulty = safe_difficulty()
+		run.weave = is_weave()
 
-		if run.difficulty == "cataclysm_3" then
+		if run.difficulty == "cataclysm_3" and not run.weave then
 			if not is_server() then
 				take_resume()
 			end
@@ -1185,7 +1224,7 @@ mod.update = function(dt)
 	-- The "onslaught_mode" lobby key and Beastmen Loader's state stay during the
 	-- whole game: re-read them regularly (late joiners, data arriving after the
 	-- level load).
-	if run.difficulty == "cataclysm_3" then
+	if run.difficulty == "cataclysm_3" and not run.weave then
 		ons_lobby_timer = ons_lobby_timer + dt
 
 		if ons_lobby_timer >= 1 then
@@ -1375,6 +1414,12 @@ end)
 -- Mission won: the game calls register_complete_level in its "victory" branch.
 hook_when_ready("hook_safe", "StatisticsUtil", "register_complete_level", function()
 	if not is_campaign() then
+		return
+	end
+
+	-- Ranked Weaves: kills etc. count, but a Weave is not a mission
+	-- (no win record, no Onslaught map, no "won mission" achievement).
+	if run.weave or is_weave() then
 		return
 	end
 

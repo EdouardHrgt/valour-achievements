@@ -28,10 +28,10 @@ local all_texts = {
 		zh = "游戏语言",
 	},
 	mod_description = {
-		en = "16 new campaign achievements (50 tiers), each tier unlocks an exclusive portrait frame. Versus, Chaos Wastes and Weaves are not covered. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
-		fr = "16 nouveaux succès de campagne (50 paliers), chaque palier débloque un cadre de portrait exclusif. Versus, Chaos Wastes et Weaves ne sont pas couverts. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
-		ru = "16 новых достижений для кампании (50 ступеней), каждая ступень открывает уникальную рамку портрета. Versus, Chaos Wastes и Weaves не учитываются. Смотрите вкладку Valour Achievements в книге достижений или введите /valour в чате.",
-		zh = "16 个新的战役成就（50 个等级），每个等级解锁一个专属头像框。不包括 Versus、Chaos Wastes 和 Weaves 模式。请查看成就书中的 Valour Achievements 标签页，或在聊天中输入 /valour。",
+		en = "21 new achievements (63 tiers), each tier unlocks an exclusive portrait frame. They count in campaign missions and ranked Weaves; Versus, Chaos Wastes and Quick Play Weaves are not covered. See the Valour Achievements tab of the Achievements book, or type /valour in chat.",
+		fr = "21 nouveaux succès (63 paliers), chaque palier débloque un cadre de portrait exclusif. Ils comptent en missions de campagne et en Weaves classées ; Versus, Chaos Wastes et Weaves en partie rapide ne sont pas couverts. Voir l'onglet Valour Achievements du livre des succès, ou tapez /valour dans le chat.",
+		ru = "21 новое достижение (63 ступени), каждая ступень открывает уникальную рамку портрета. Они учитываются в миссиях кампании и рейтинговых Weaves; Versus, Chaos Wastes и Weaves в быстрой игре не учитываются. Смотрите вкладку Valour Achievements в книге достижений или введите /valour в чате.",
+		zh = "21 个新成就（63 个等级），每个等级解锁一个专属头像框。在战役任务和排位 Weaves 中计入；不包括 Versus、Chaos Wastes 和快速游戏 Weaves。请查看成就书中的 Valour Achievements 标签页，或在聊天中输入 /valour。",
 	},
 	hide_level = {
 		en = "Hide player level on portraits (recommended)",

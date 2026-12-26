@@ -2,7 +2,7 @@
 
 A Vermintide 2 mod (Modded Realm) that adds **21 new campaign achievements with 63 tiers**. Each tier unlocks an exclusive **portrait frame**.
 
-Progress only counts in campaign missions (deeds and events included). Versus, Chaos Wastes and Weaves are not covered.
+Progress counts in campaign missions (deeds and events included) and in ranked Weaves (kills, time played, potions... but no win record or map achievement). Versus, Chaos Wastes and Quick Play Weaves are not covered.
 
 ## Features
 
